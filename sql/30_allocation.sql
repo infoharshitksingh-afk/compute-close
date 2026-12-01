@@ -4,11 +4,11 @@
 
 CREATE OR REPLACE TABLE alloc AS
 SELECT u.month, u.provider, u.gpu_type, u.bucket, u.customer, u.team, u.method,
-       SUM(u.gpu_hours) AS gpu_hours, SUM(u.gpu_hours * COALESCE(r.alloc_rate, 0)) AS cost_usd
+       SUM(u.gpu_hours) AS gpu_hours, SUM(u.gpu_hours * COALESCE(r.alloc_rate, 0)) AS cost_usd, u.model
 FROM usage_class u JOIN pool_rate r USING (month, provider, gpu_type)
 GROUP BY ALL
 UNION ALL
-SELECT month, provider, gpu_type, 'idle_reserved', '', 'unassigned', 'derived', idle_hours, idle_cost
+SELECT month, provider, gpu_type, 'idle_reserved', '', 'unassigned', 'derived', idle_hours, idle_cost, ''
 FROM pool_month WHERE idle_hours > 0;
 
 CREATE OR REPLACE TABLE alloc_window AS

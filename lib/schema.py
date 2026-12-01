@@ -19,12 +19,13 @@ MAX_CONTRACTS = 20
 MAX_RUNS = 40
 MAX_CLASS = 80
 MAX_CHECKS = 150
+MAX_MODELS = 15
 
 DATA_SHEETS = {
     "Data_Params": ["key", "value", "description"],
-    "Data_Lists": ["n", "provider", "pool_provider", "pool_gpu_type", "team"],
+    "Data_Lists": ["n", "provider", "pool_provider", "pool_gpu_type", "team", "model"],
     "Data_Buckets": ["bucket", "label", "treatment", "description"],
-    "Data_Alloc": ["month", "provider", "gpu_type", "bucket", "customer", "team", "method", "gpu_hours", "cost_usd"],
+    "Data_Alloc": ["month", "provider", "gpu_type", "bucket", "customer", "team", "method", "gpu_hours", "cost_usd", "model"],
     "Data_Pools": ["month", "provider", "gpu_type", "reserved_hours", "used_hours", "over_hours", "idle_hours",
                    "reserved_cost", "over_cost", "idle_cost", "expected_cost", "billable_hours", "invoiced_hours",
                    "invoiced_usd"],
@@ -40,6 +41,11 @@ DATA_SHEETS = {
     "Data_Customers": ["customer", "display_name"],
     "Data_Revenue": ["month", "customer", "revenue_usd"],
     "Data_Budget": ["month", "bucket", "budget_usd"],
+    "Data_Billing": ["month", "customer", "model", "product", "prefill_tokens", "cached_prefill_tokens", "cache_write_tokens",
+                     "sample_tokens", "train_tokens", "cpu_hours", "gib_hours", "storage_gb", "list_usd", "discount_pct",
+                     "billed_usd"],
+    "Data_ApiCost": ["month", "customer", "model", "cost_usd"],
+    "Data_Prices": ["slug", "model_name", "kind", "prefill", "cached_prefill", "cache_write", "sample", "train"],
     "Data_Checks": ["check_no", "check_name", "scope", "expected", "actual", "usd_impact", "status", "detail"],
 }
 

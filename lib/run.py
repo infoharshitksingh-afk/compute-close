@@ -20,7 +20,7 @@ from .schema import DATA_SHEETS, PARAMS, PARAM_ROW, WINDOW
 ROOT = Path(__file__).resolve().parent.parent
 SQL = ROOT / "sql"
 TEMPLATE = ROOT / "template" / "Compute_Close_Template.xlsx"
-SQL_FILES = ["10_usage.sql", "20_capacity.sql", "30_allocation.sql", "40_analytics.sql", "50_checks.sql"]
+SQL_FILES = ["10_usage.sql", "20_capacity.sql", "30_allocation.sql", "40_analytics.sql", "45_billing.sql", "50_checks.sql"]
 
 
 def month_first(s):
@@ -47,8 +47,13 @@ def params_sql(con, cfg, as_of):
             {g('hours_tolerance_pct', 0.01)} AS tol_hours, {g('amount_tolerance_pct', 0.005)} AS tol_amount,
             {g('rate_tolerance', 0.005)} AS tol_rate, {g('unallocated_threshold', 0.05)} AS unalloc_thr,
             {g('idle_threshold', 0.15)} AS idle_thr, {g('budget_tolerance_pct', 0.10)} AS budget_tol,
-            {g('run_overrun_pct', 0.20)} AS run_over, {int(ck.get('renewal_window_days', 60))} AS renewal_days
+            {g('run_overrun_pct', 0.20)} AS run_over, {int(ck.get('renewal_window_days', 60))} AS renewal_days,
+            {g('revenue_tolerance_pct', 0.02)} AS rev_tol
     """)
+    pr = cfg.get("pricing") or {}
+    con.execute(f"""CREATE OR REPLACE TABLE pricing_params AS SELECT
+        {float(pr.get('sandbox_cpu_hour', 0.20))} AS cpu_hour, {float(pr.get('sandbox_gib_hour', 0.04))} AS gib_hour,
+        {float(pr.get('trace_storage_free_gb', 10))} AS storage_free_gb, {float(pr.get('trace_storage_gb_month', 0.15))} AS storage_gb_month""")
     con.execute("CREATE OR REPLACE TABLE rate_card (provider VARCHAR, gpu_type VARCHAR, rate_per_gpu_hour DOUBLE)")
     for r in cfg.get("rate_card") or []:
         con.execute("INSERT INTO rate_card VALUES (?, ?, ?)",
@@ -81,17 +86,22 @@ def export(con, cfg, status, as_of, class_df):
     prov = [r[0] for r in con.execute("SELECT provider FROM pool_out GROUP BY 1 ORDER BY SUM(expected_cost) DESC").fetchall()]
     pools = con.execute("SELECT provider, gpu_type FROM pool_out GROUP BY 1, 2 ORDER BY SUM(expected_cost) DESC").fetchall()
     teams = [r[0] for r in con.execute("SELECT team FROM alloc_window WHERE team <> 'unassigned' GROUP BY 1 ORDER BY SUM(cost_usd) DESC").fetchall()]
-    n = max(len(prov), len(pools), len(teams))
+    models = [r[0] for r in con.execute("SELECT model FROM model_list").fetchall()]
+    n = max(len(prov), len(pools), len(teams), len(models), 1)
     d["Data_Lists"] = pd.DataFrame({"n": range(1, n + 1),
                                     "provider": prov + [None] * (n - len(prov)),
                                     "pool_provider": [p for p, _ in pools] + [None] * (n - len(pools)),
                                     "pool_gpu_type": [g for _, g in pools] + [None] * (n - len(pools)),
-                                    "team": teams + [None] * (n - len(teams))})
+                                    "team": teams + [None] * (n - len(teams)),
+                                    "model": models + [None] * (n - len(models))})
     idle_t = (cfg.get("accounting") or {}).get("idle_treatment", "R&D")
     d["Data_Buckets"] = pd.DataFrame([{"bucket": b, "label": v[0], "treatment": idle_t if b == "idle_reserved" else v[1],
                                        "description": v[2]} for b, v in C.BUCKETS.items()])
-    d["Data_Alloc"] = q("""SELECT month, provider, gpu_type, bucket, customer, team, method, gpu_hours, cost_usd
-                           FROM alloc_window ORDER BY month, provider, gpu_type, bucket, customer, team""")
+    d["Data_Alloc"] = q("""SELECT month, provider, gpu_type, bucket, customer, team, method, gpu_hours, cost_usd, model
+                           FROM alloc_window ORDER BY month, provider, gpu_type, bucket, customer, team, model""")
+    d["Data_Billing"] = q(f"SELECT {', '.join(DATA_SHEETS['Data_Billing'])} FROM billing_out")
+    d["Data_ApiCost"] = q("SELECT month, customer, model, cost_usd FROM api_cost_out")
+    d["Data_Prices"] = q("SELECT slug, model_name, kind, prefill, cached_prefill, cache_write, sample, train FROM prices ORDER BY kind DESC, sample DESC")
     d["Data_Pools"] = q(f"SELECT {', '.join(DATA_SHEETS['Data_Pools'])} FROM pool_out ORDER BY month, provider, gpu_type")
     d["Data_OtherCharges"] = q("SELECT month, provider, line_types, amount_usd FROM inv_other, p WHERE month BETWEEN p.window_start AND p.as_of_month ORDER BY 1, 2")
     d["Data_Contracts"] = q(f"SELECT {', '.join(DATA_SHEETS['Data_Contracts'])} FROM src_vendor_contracts ORDER BY end_date, provider")

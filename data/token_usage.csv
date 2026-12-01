@@ -1,0 +1,1 @@
+month,customer,model,product,prefill_tokens,cached_prefill_tokens,cache_write_tokens,sample_tokens,train_tokens,cpu_hours,gib_hours,storage_gb

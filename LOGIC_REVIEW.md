@@ -48,15 +48,30 @@ on demand, but each one should be checked against the actual contracts and accou
     applies the Overrides percentage. Research spend absorbs its share, so customers are not charged
     for research capacity.
 
+## Revenue and pricing
+
+17. **Usage is priced at the list price less one discount per customer.** Contracted prices that differ by
+    model or product need a per-customer price list; the discount applies to every product, including resold
+    third-party tokens (the example shows how that can sell grader tokens below cost).
+18. **Train tokens are charged only on the train product**; eval and deploy use the same model's other rates.
+19. **Long-context rates are not applied.** Requests above a model's long-context threshold (200K / 272K tokens)
+    are billed entirely at higher rates; that needs request-level data, not monthly totals. Billed revenue is
+    therefore a floor for evaluation models used with very long prompts.
+20. **Trace storage's free 10 GB is applied per customer per month**, and sandbox time at the CPU and GiB rates.
+21. **Third-party model cost is cost of revenue** (pass-through). If the vendor invoice has no customer column,
+    it is split by each customer's billed share of that model.
+22. **Booked vs billed (Check 14)** tolerates 2%. Differences are expected for minimum commits, prepaid credits
+    and one-off fees; the check says which direction the gap runs.
+
 ## Forecast
 
-17. **All GPU types are pooled** in the forecast. The share of demand bought above the reservation this
+23. **All GPU types are pooled** in the forecast. The share of demand bought above the reservation this
     month is held constant (burst, wrong GPU type, fragmentation), then any demand beyond reserved
     capacity is added at the overflow rate.
-18. **Renewals**: with `renew_expiring = 1`, contracts active at month end are assumed to continue at the
+24. **Renewals**: with `renew_expiring = 1`, contracts active at month end are assumed to continue at the
     same terms. Set 0 to see the cost if they lapse.
 
 ## Limits
 
 - Not a general ledger: it produces the numbers and the checks, then a person books the entries.
-- Synthetic example data: every provider, customer, person and number in `examples/` is made up.
+- Synthetic example data: every provider, customer, person and number in `examples/` is made up. The price list in `reference/` is the public one.

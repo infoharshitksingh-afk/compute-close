@@ -1,1 +1,1 @@
-date,provider,gpu_type,gpu_hours,job_id,cluster,namespace,job_name,project_tag,submitted_by,team,run_id,pricing_type
+date,provider,gpu_type,gpu_hours,job_id,cluster,namespace,job_name,project_tag,submitted_by,team,run_id,pricing_type,model

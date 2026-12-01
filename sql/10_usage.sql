@@ -4,6 +4,7 @@
 
 CREATE OR REPLACE TABLE usage_rows AS
 SELECT u.date, date_trunc('month', u.date)::DATE AS month, u.provider, u.gpu_type, u.gpu_hours, u.job_id, u.run_id,
+       COALESCE(u.model, '') AS model,
        lower(COALESCE(u.namespace, '')) || '|' || lower(COALESCE(u.job_name, '')) || '|' || lower(COALESCE(u.project_tag, ''))
          || '|' || lower(COALESCE(u.submitted_by, '')) || '|' || lower(COALESCE(u.run_id, '')) || '|' || lower(COALESCE(u.cluster, '')) AS tag_key
 FROM src_compute_usage u

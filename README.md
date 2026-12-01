@@ -3,15 +3,18 @@
 > **Independent work sample. Not affiliated with or endorsed by Trajectory.**
 >
 > **Everything in this repo runs on SYNTHETIC data.** The providers (Northbeam, Cobalt, Stratus), customers
-> (Lexora, Meridian, Quantfin, Beacon, Ferrous), people, contracts, invoices, revenue and budgets in
-> `examples/` are invented by `examples/generate_example_data.py`. No real company's data was used.
+> (Lexora, Meridian, Quantfin, Beacon, Ferrous), people, contracts, invoices, token volumes, revenue and budgets
+> in `examples/` are invented by `examples/generate_example_data.py`. No real company's data was used.
+> The one real input is the **public price list** from [docs.trajectory.ai/pricing](https://docs.trajectory.ai/pricing)
+> (`reference/trajectory_pricing.csv`), used to price the synthetic token usage.
 > In the example run, Jev and the LLM run in **simulated** mode (no API keys), and every simulated
 > answer is labelled "simulated" in the workbook. To run on real data you need the inputs and API keys below.
 
-A monthly close for a lab that buys GPU time from several providers and spends it on customer work,
-research and platform. It reconciles usage to invoices and contracts, puts every dollar in a bucket
-(classifying untagged jobs with **Jev first, an LLM only when Jev is unsure**), and produces an Excel
-pack with spend, utilization, commitments, customer gross margin, a forecast and runway.
+A monthly close for a lab that buys GPU time from several providers and sells training, evaluation and
+inference per token. It reconciles usage to invoices and contracts, puts every GPU dollar in a bucket
+(classifying untagged jobs with **Jev first, an LLM only when Jev is unsure**), prices customer usage at
+the price list to check booked revenue, and produces an Excel pack with spend, utilization, commitments,
+gross margin per customer and per model, a forecast and runway.
 
 Rebuilt from [jev-close-template](https://github.com/infoharshitksingh-afk/jev-close-template), which closed
 the revenue side of a usage-based API. This version closes the cost side.
@@ -36,7 +39,10 @@ A sample output is in `examples/sample_output/Compute_Close_2026-11_SYNTHETIC.xl
 | GPU usage, one row per job per day (date, provider, GPU type, GPU-hours, job id, plus any tags) | **Yes** | Scheduler (Slurm / Kubernetes) or provider usage exports |
 | Provider invoice lines (month, provider, hours billed, amount) | **Yes** | Provider invoices / billing exports |
 | Compute contracts (reserved GPUs, rate, term, notice period) | Recommended | Contract tracker |
-| Run registry, customer list, customer revenue, compute budget | Optional | W&B / run tracker, CRM, accounting, budget |
+| Customer token usage by month, model and product (train / eval / deploy / grade), plus sandbox and storage | Recommended | Metering / usage database |
+| Price list (per million tokens) | Ships with the repo | `reference/trajectory_pricing.csv`, from the public pricing page |
+| Third-party model spend (evaluation / grader tokens resold) | Optional | OpenAI / Anthropic / Google invoices |
+| Run registry, customer list (with discounts), booked revenue, compute budget | Optional | W&B / run tracker, CRM, accounting, budget |
 | Tag rules (`reference/tag_map.csv`) | Optional | Maintained by finance |
 
 The empty CSVs in `data/` show every expected column. Your own column names are fine: `setup` maps them.
@@ -60,9 +66,10 @@ pip install -r requirements.txt
 python computeclose.py example
 ```
 
-Open `examples/outputs/Compute_Close_2026-11.xlsx`. The example data has seven planted problems
+Open `examples/outputs/Compute_Close_2026-11.xlsx`. The example data has nine planted problems
 (a rate billed above contract, an overage line for hours never used, a missing export day, a
-duplicated export, a run 26% over plan, research over budget, a contract notice date two days out).
+duplicated export, a run 36% over plan, research over budget, a contract notice date two days out,
+$12.7k of customer usage never invoiced, and third-party grader tokens resold below their cost).
 The Checks tab finds all of them.
 
 ## Use it on your data
@@ -88,8 +95,11 @@ into the grey `Data_` tabs. The Start tab's data-health panel says what's missin
 | `provider_invoices` | **Required** | Invoice checks: hours, amounts, rates. |
 | `vendor_contracts` | Optional | Reserved vs used, idle cost, rate checks, notice deadlines, forecast capacity. |
 | `run_registry` | Optional | Classifies runs with no model call; planned vs actual GPU-hours. |
-| `customers` | Optional | The customer list Jev chooses from. |
-| `customer_revenue` | Optional | Gross margin per customer. |
+| `customers` | Optional | The customer list Jev chooses from, and each customer's discount. |
+| `customer_revenue` | Optional | Gross margin per customer (booked revenue). |
+| `token_usage` | Optional | Usage-billed revenue, billed-vs-booked check, margin per model. |
+| `price_list` | Ships with the repo | Prices for `token_usage` (public list prices). |
+| `api_spend` | Optional | Cost of resold third-party models; flags tokens resold below cost. |
 | `budget` | Optional | Budget variance and forecast comparison. |
 | `tag_map` | Optional | Finance-owned rules (`reference/tag_map.csv`), checked before any model. |
 
@@ -108,8 +118,21 @@ Buckets: customer post-training, customer inference, customer evals (COGS); rese
 research evals, platform & dev (R&D); idle reserved capacity (derived from contracts); unallocated.
 
 Fixing a job on the Classification tab writes the `tag_map` line to add, so the same job never
-reaches a model again. On the example data: 2,112 jobs, 1,594 distinct tag sets, 1,343 placed by
-rules or the registry, 46 by Jev, 88 by the LLM, 117 left unallocated (1.3% of spend).
+reaches a model again. On the example data: 1,602 distinct tag sets, 1,330 placed by rules or the
+registry, 40 by Jev, 96 by the LLM, 136 left unallocated (1.4% of spend).
+
+## How revenue is priced
+
+```
+billed = (prefill x prefill price + cached prefill x cached price + cache write x cache-write price
+          + sample x sample price + train x train price [train product only]) / 1,000,000
+         + sandbox CPU-hours x $0.20 + GiB-hours x $0.04 + trace storage above 10 GB x $0.15
+         x (1 - customer discount)
+```
+
+Billed revenue is compared with booked revenue per customer (Check 14). Third-party evaluation and grader
+tokens are compared with what the vendor charged (Check 16). Each model's billed revenue is set against the
+GPU cost of the customer jobs that ran on it (Models tab, Check 17).
 
 ## What runs, in order
 
@@ -119,7 +142,8 @@ sources → lib/classify.py      registry → rules → cache → Jev → LLM
         → sql/20_capacity.sql   reserved vs used per pool and month, expected cost
         → sql/30_allocation.sql every dollar to a bucket / customer / team (+ idle)
         → sql/40_analytics.sql  invoices, runs, classification log
-        → sql/50_checks.sql     13 fixed checks
+        → sql/45_billing.sql    token usage x price list, third-party model cost
+        → sql/50_checks.sql     17 fixed checks
         → Data_ tabs → outputs/Compute_Close_YYYY-MM.xlsx (+ CSVs and a close JSON)
 ```
 
@@ -132,7 +156,8 @@ sources → lib/classify.py      registry → rules → cache → Jev → LLM
 | Checks | Does usage tie to invoices and contracts? Explanation and owner columns for each flag |
 | Spend | Expected cost by provider and pool, invoiced vs expected, GPU-hours, 12 months |
 | Allocation | By bucket (COGS / R&D) and team, 12 months; this month vs budget |
-| Customers | Revenue, compute by bucket, gross margin, loaded margin; 12-month margin heatmap |
+| Customers | Booked vs usage-billed revenue, GPU and third-party cost, gross and loaded margin; 12-month heatmap |
+| Models | Per model: tokens, billed revenue, GPU cost, third-party cost, margin, revenue per GPU-hour; revenue by product; the price list |
 | Utilization | Reserved vs used per pool, idle $, on-demand hours that could have used idle capacity |
 | Commitments | Every contract, notice deadline, what's still owed, a suggested action |
 | Forecast | Next 3 months low / base / high vs budget, renewals on/off, runway |
@@ -150,8 +175,8 @@ python tests/run_tests.py
 ```
 
 Checks every planted problem is caught, classifier accuracy against the synthetic ground truth,
-the live Jev/LLM code path against a local mock server, Excel-vs-SQL parity (LibreOffice), and a
-hand-pasted dataset in the blank template.
+the live Jev/LLM code path against a local mock server, Excel-vs-SQL parity (LibreOffice), a billing
+line re-priced by hand from the public price list, and a hand-pasted dataset in the blank template.
 
 ## Security
 

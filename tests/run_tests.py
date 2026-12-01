@@ -78,6 +78,11 @@ check(flag(12, "meridian"), "Meridian run over plan flagged")
 check(((ck.check_no == 13) & (ck.status == "INFO")).sum() == 2, "Northbeam notice deadlines surfaced")
 check(not ((ck.check_no == 6) & (ck.status == "FLAG") & ~ck.scope.str.contains("northbeam h100 2026-11")).any(), "no false rate flags")
 check(abs(summ["expected_gpu_cost_usd"] - sum(summ["by_bucket"].values())) < 0.05, "bucket costs sum to expected cost")
+check(flag(14, "quantfin"), "Quantfin uninvoiced usage flagged (billed vs booked)")
+check(((ck.check_no == 14) & (ck.status == "FLAG")).sum() == 1, "no other billed-vs-booked flags")
+check(flag(16, "gpt-6-astra / meridian"), "GPT-6 Astra resold below vendor cost flagged")
+check(flag(16, "gemini"), "Ferrous discount on resold Gemini tokens flagged")
+check(((ck.check_no == 15) & (ck.status == "PASS")).any(), "every model used is on the price list")
 
 # ------------------------------------------------------------------ 2. classifier accuracy
 print("2. Classifier vs ground truth")
@@ -166,7 +171,21 @@ else:
     row = next(r for r in range(9, 40) if c.cell(r, 1).value == "ferrous")
     r_py = rev[(rev.month == "2026-11") & (rev.customer == "ferrous")].revenue_usd.sum()
     c_py = alloc[(alloc.month == "2026-11-01") & (alloc.customer == "ferrous")].cost_usd.sum()
-    check(abs(c.cell(row, 9).value - (r_py - c_py)) < 1, f"Customers gross margin = Python (ferrous {r_py - c_py:,.0f})")
+    api = pd.read_csv(out / "data_2026-11/Data_ApiCost.csv", parse_dates=["month"])
+    a_py = api[(api.month == "2026-11-01") & (api.customer == "ferrous")].cost_usd.sum()
+    check(abs(c.cell(row, 12).value - (r_py - c_py - a_py)) < 1, f"Customers gross margin = Python (ferrous {r_py - c_py - a_py:,.0f})")
+    bill = pd.read_csv(out / "data_2026-11/Data_Billing.csv", parse_dates=["month"])
+    b_py = bill[(bill.month == "2026-11-01") & (bill.customer == "ferrous")].billed_usd.sum()
+    check(abs(c.cell(row, 4).value - b_py) < 1, "Customers usage-billed revenue = Python")
+    m = wb["Models"]
+    check(abs(m["E21"].value - bill[bill.month == "2026-11-01"].query("model == model and model != ''").billed_usd.sum()) < 1,
+          "Models tab billed total = Python (token products)")
+    price = pd.read_csv(ROOT / "reference/trajectory_pricing.csv")
+    q = price[price.slug == "Qwen/Qwen3.5-397B-A17B"].iloc[0]
+    row = bill[(bill.month == "2026-11-01") & (bill.customer == "lexora") & (bill["product"] == "train")].iloc[0]
+    hand = (row.prefill_tokens * q.prefill + row.cached_prefill_tokens * q.cached_prefill + row.sample_tokens * q["sample"]
+            + row.train_tokens * q.train) / 1e6 * (1 - 0.10)
+    check(abs(hand - row.billed_usd) < 0.01, f"one billing line re-priced by hand from the public price list (${hand:,.2f})")
     st = wb["Start"]
     check(all(st.cell(r, 9).value == "OK" for r in range(6, 15)), "Start data-health panel all OK")
 
@@ -201,9 +220,10 @@ else:
     bad = error_cells(wb)
     check(not bad, f"no error cells with only Alloc / Revenue / Customers pasted {bad[:5]}")
     c = wb["Customers"]
-    check(c["A9"].value == "alpha" and abs(c["I9"].value - (9000 - 2500)) < 0.01, "alpha margin = 9,000 - 2,500")
-    check(abs(c["I10"].value - (800 - 1000)) < 0.01 and c["J10"].value < 0, "beta shows a negative margin")
-    check(abs(c["K9"].value - 2500 / 8500 * 500) < 0.01, "overhead loaded by usage share (2,500 / 8,500 of the 500 idle)")
+    check(c["A9"].value == "alpha" and abs(c["L9"].value - (9000 - 2500)) < 0.01, "alpha margin = 9,000 - 2,500")
+    check(abs(c["L10"].value - (800 - 1000)) < 0.01 and c["M10"].value < 0, "beta shows a negative margin")
+    check(abs(c["N9"].value - 2500 / 8500 * 500) < 0.01, "overhead loaded by usage share (2,500 / 8,500 of the 500 idle)")
+    check(c["D9"].value in (None, ""), "usage-billed column stays blank when no billing data is pasted")
     check(wb["Start"]["I11"].value.startswith("Fix"), "Start flags revenue customer missing from Data_Customers")
     check(abs(wb["Summary"]["B6"].value - 9000) < 0.01, "Summary total = pasted rows for the as-of month")
 

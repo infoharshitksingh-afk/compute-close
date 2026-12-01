@@ -7,7 +7,7 @@ sources:
     path: examples/data/gpu_usage.csv
     columns: {date: usage_date, provider: provider, gpu_type: gpu, gpu_hours: gpu_hours, job_id: job_id,
               cluster: cluster, namespace: namespace, job_name: job_name, project_tag: project,
-              submitted_by: user, run_id: run_id, pricing_type: pricing}
+              submitted_by: user, run_id: run_id, pricing_type: pricing, model: model}
   provider_invoices:
     type: file
     path: examples/data/provider_invoices.csv
@@ -27,11 +27,27 @@ sources:
   customers:
     type: file
     path: examples/data/customers.csv
-    columns: {customer: customer, display_name: display_name, aliases: aliases}
+    columns: {customer: customer, display_name: display_name, aliases: aliases, discount_pct: discount_pct}
   customer_revenue:
     type: file
     path: examples/data/customer_revenue.csv
     columns: {month: month, customer: customer, revenue_usd: revenue_usd}
+  token_usage:
+    type: file
+    path: examples/data/token_usage.csv
+    columns: {month: month, customer: customer, model: model, product: product, prefill_tokens: prefill_tokens,
+              cached_prefill_tokens: cached_prefill_tokens, cache_write_tokens: cache_write_tokens,
+              sample_tokens: sample_tokens, train_tokens: train_tokens, cpu_hours: cpu_hours, gib_hours: gib_hours,
+              storage_gb: storage_gb}
+  price_list:            # Trajectory's public list prices (docs.trajectory.ai/pricing), not synthetic
+    type: file
+    path: reference/trajectory_pricing.csv
+    columns: {slug: slug, prefill: prefill, cached_prefill: cached_prefill, sample: sample, model_name: model,
+              kind: kind, cache_write: cache_write, train: train}
+  api_spend:
+    type: file
+    path: examples/data/third_party_api_spend.csv
+    columns: {month: month, model: model, amount_usd: amount_usd, vendor: vendor, customer: customer}
   budget:
     type: file
     path: examples/data/compute_budget.csv
@@ -46,6 +62,13 @@ sources:
 rate_card:
   - {provider: stratus, gpu_type: h100, rate_per_gpu_hour: 3.49}
   - {provider: stratus, gpu_type: a100, rate_per_gpu_hour: 1.89}
+
+# Platform rates from docs.trajectory.ai/pricing (token prices are in reference/trajectory_pricing.csv)
+pricing:
+  sandbox_cpu_hour: 0.20
+  sandbox_gib_hour: 0.04
+  trace_storage_free_gb: 10
+  trace_storage_gb_month: 0.15
 
 classifier:
   threshold: 0.80            # Jev answers at or above this probability are accepted
@@ -80,6 +103,7 @@ checks:
   budget_tolerance_pct: 0.10
   run_overrun_pct: 0.20
   renewal_window_days: 60
+  revenue_tolerance_pct: 0.02    # usage-billed vs booked revenue
 
 # Judgment inputs seeded into the Overrides tab (change them there or here).
 forecast:

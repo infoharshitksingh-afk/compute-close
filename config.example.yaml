@@ -15,7 +15,7 @@ sources:
     path: data/gpu_usage.csv
     columns: {date: date, provider: provider, gpu_type: gpu_type, gpu_hours: gpu_hours, job_id: job_id,
               cluster: cluster, namespace: namespace, job_name: job_name, project_tag: project_tag,
-              submitted_by: submitted_by, team: team, run_id: run_id, pricing_type: pricing_type}
+              submitted_by: submitted_by, team: team, run_id: run_id, pricing_type: pricing_type, model: model}
     # Warehouse example:
     # type: sql
     # url: ${WAREHOUSE_URL}
@@ -41,11 +41,27 @@ sources:
   customers:                       # optional but recommended: lets Jev pick a customer from a list
     type: file
     path: data/customers.csv
-    columns: {customer: customer, display_name: display_name, aliases: aliases}
+    columns: {customer: customer, display_name: display_name, aliases: aliases, discount_pct: discount_pct}
   customer_revenue:                # optional: enables gross margin
     type: file
     path: data/customer_revenue.csv
     columns: {month: month, customer: customer, revenue_usd: revenue_usd}
+  token_usage:                     # optional: what each customer used, by month / model / product -> usage-billed revenue
+    type: file
+    path: data/token_usage.csv
+    columns: {month: month, customer: customer, model: model, product: product, prefill_tokens: prefill_tokens,
+              cached_prefill_tokens: cached_prefill_tokens, cache_write_tokens: cache_write_tokens,
+              sample_tokens: sample_tokens, train_tokens: train_tokens, cpu_hours: cpu_hours, gib_hours: gib_hours,
+              storage_gb: storage_gb}
+  price_list:                      # list prices per million tokens; a copy of docs.trajectory.ai/pricing ships here
+    type: file
+    path: reference/trajectory_pricing.csv
+    columns: {slug: slug, prefill: prefill, cached_prefill: cached_prefill, sample: sample, model_name: model,
+              kind: kind, cache_write: cache_write, train: train}
+  api_spend:                       # optional: vendor cost of third-party evaluation / grader models
+    type: file
+    path: data/third_party_api_spend.csv
+    columns: {month: month, model: model, amount_usd: amount_usd, vendor: vendor, customer: customer}
   budget:                          # optional: budget variance and forecast comparison
     type: file
     path: data/compute_budget.csv
@@ -58,6 +74,13 @@ sources:
 # Price per GPU-hour for usage with no contract (and above a contract that has no overage_rate).
 rate_card:
   - {provider: example-cloud, gpu_type: h100, rate_per_gpu_hour: 3.49}
+
+# Platform rates (docs.trajectory.ai/pricing). Token prices live in the price_list source.
+pricing:
+  sandbox_cpu_hour: 0.20
+  sandbox_gib_hour: 0.04
+  trace_storage_free_gb: 10
+  trace_storage_gb_month: 0.15
 
 classifier:
   threshold: 0.80
@@ -94,6 +117,7 @@ checks:
   budget_tolerance_pct: 0.10
   run_overrun_pct: 0.20
   renewal_window_days: 60
+  revenue_tolerance_pct: 0.02
 
 forecast:
   growth: {low: 0.00, base: 0.04, high: 0.08}

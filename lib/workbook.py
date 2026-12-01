@@ -18,7 +18,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from . import contract as C
 from .schema import (DATA_SHEETS, MAX_CHECKS, MAX_CLASS, MAX_CONTRACTS, MAX_CUSTOMERS, MAX_POOLS, MAX_PROVIDERS,
-                     MAX_RUNS, MAX_TEAMS, PARAMS, P, WINDOW)
+                     MAX_RUNS, MAX_TEAMS, MAX_MODELS, PARAMS, P, WINDOW)
 
 F = "Arial"
 BLUE = Font(name=F, size=10, color="0000FF")
@@ -139,7 +139,7 @@ def status_colors(ws, ref, col_letter, first_row):
 def build(path):
     INPUT_CELLS.clear()
     wb = Workbook()
-    order = ["Start", "Summary", "Checks", "Spend", "Allocation", "Customers", "Utilization", "Commitments",
+    order = ["Start", "Summary", "Checks", "Spend", "Allocation", "Customers", "Models", "Utilization", "Commitments",
              "Forecast", "Runs", "Classification", "Overrides"]
     sh = {}
     sh[order[0]] = wb.active
@@ -174,12 +174,13 @@ def build(path):
     build_spend(sh["Spend"])
     build_allocation(sh["Allocation"])
     build_customers(sh["Customers"], ov)
+    build_models(sh["Models"])
     build_utilization(sh["Utilization"])
     build_commitments(sh["Commitments"])
     build_runs(sh["Runs"], ov)
     build_classification(sh["Classification"])
 
-    colors = {"Start": "1F3A5F", "Summary": "1F3A5F", "Checks": "C00000", "Overrides": "E69138", "Customers": "38761D",
+    colors = {"Start": "1F3A5F", "Summary": "1F3A5F", "Checks": "C00000", "Overrides": "E69138", "Customers": "38761D", "Models": "38761D",
               "Classification": "674EA7"}
     for n, ws in sh.items():
         ws.sheet_properties.tabColor = colors.get(n, "3C78D8")
@@ -263,7 +264,7 @@ def build_start(ws):
     lines = [
         ("What this is", None),
         ("GPU spend for the month, reconciled to provider invoices and contracts, split into buckets (customer post-training, inference, evals, "
-         "research, platform, idle), and costed per customer so gross margin is visible. Every number on a report tab is a formula that reads the grey Data_ tabs.", 1),
+         "research, platform, idle). Usage is priced at the public price list to check booked revenue, and margin is shown per customer and per model. Every number on a report tab is a formula that reads the grey Data_ tabs.", 1),
         ("How jobs get a bucket", None),
         ("1) run_id in the run registry  2) a tag_map rule  3) Jev answers two choice questions (bucket, customer) and is accepted at or above the "
          "threshold  4) only what Jev is unsure about goes to an LLM  5) anything left is Unallocated and listed on the Classification tab.", 1),
@@ -287,10 +288,13 @@ def build_start(ws):
     r += 1
     header(ws, r, ["Tab", "One row per", "Paste from", "Needed for"])
     tabs = [
-        ("Data_Alloc", "month x provider x GPU x bucket x customer x team", "runner, or your own cost allocation", "Everything"),
+        ("Data_Alloc", "month x provider x GPU x bucket x customer x team x model", "runner, or your own cost allocation", "Everything"),
         ("Data_Pools", "month x provider x GPU type", "runner (reserved / used / invoiced)", "Spend, Utilization, Checks"),
         ("Data_Contracts", "compute contract", "your contract tracker", "Commitments, Forecast"),
         ("Data_Revenue", "month x customer", "accounting (recognised revenue)", "Customers (margin)"),
+        ("Data_Billing", "month x customer x model x product", "usage / metering + price list", "Customers, Models"),
+        ("Data_ApiCost", "month x customer x model", "third-party model invoices", "Customers, Models"),
+        ("Data_Prices", "model", "docs.trajectory.ai/pricing", "Models"),
         ("Data_Customers", "customer", "CRM / billing customer list", "Customers"),
         ("Data_Budget", "month x bucket", "the compute budget", "Allocation, Forecast"),
         ("Data_Runs", "run", "run registry + runner", "Runs"),
@@ -323,17 +327,20 @@ def build_start(ws):
          '=IF(H12=0,"OK","Fix: add them to Data_Customers")'),
         ("Customers on the list (Customers tab shows the first 25)", "=MAX(0,COUNTA(Data_Customers!$A:$A)-1)", NUM,
          f'=IF(H13<={MAX_CUSTOMERS},"OK","Note: only the first {MAX_CUSTOMERS} show")'),
+        ("Billing rows whose model isn't on Data_Prices",
+         f"=SUMPRODUCT((Data_Billing!$C$2:$C${n}<>\"\")*(COUNTIF(Data_Prices!$A$2:$A$500,Data_Billing!$C$2:$C${n})=0))", NUM,
+         '=IF(H14=0,"OK","Fix: add the model to Data_Prices")'),
         ("Data_Alloc vs Data_Pools expected cost, as-of month ($ difference)",
          f"={sumifs(AL('I'), AL('A'), ASOF)}-{sumifs(PO('K'), PO('A'), ASOF)}", USD,
-         f'=IF(COUNTIFS({PO("A")},{ASOF})=0,"Note: Data_Pools empty",IF(ABS(H14)<1,"OK","Check: allocation doesn\'t tie to pools"))'),
+         f'=IF(COUNTIFS({PO("A")},{ASOF})=0,"Note: Data_Pools empty",IF(ABS(H15)<1,"OK","Check: allocation doesn\'t tie to pools"))'),
     ]
     for i, (lab, f, fmt, st) in enumerate(health, start=6):
         put(ws, f"G{i}", lab, wrap=True)
         put(ws, f"H{i}", f, BOLD, fmt)
         put(ws, f"I{i}", st, BOLD)
         ws.row_dimensions[i].height = 26
-    ws.conditional_formatting.add("I6:I14", FormulaRule(formula=['LEFT(I6,3)="Fix"'], fill=PatternFill("solid", fgColor="F4CCCC")))
-    ws.conditional_formatting.add("I6:I14", FormulaRule(formula=['I6="OK"'], fill=PatternFill("solid", fgColor="D9EAD3")))
+    ws.conditional_formatting.add("I6:I15", FormulaRule(formula=['LEFT(I6,3)="Fix"'], fill=PatternFill("solid", fgColor="F4CCCC")))
+    ws.conditional_formatting.add("I6:I15", FormulaRule(formula=['I6="OK"'], fill=PatternFill("solid", fgColor="D9EAD3")))
     widths(ws, {"A": 18, "B": 34, "C": 30, "D": 22, "E": 6, "F": 3, "G": 44, "H": 14, "I": 32})
 
 
@@ -363,8 +370,13 @@ def build_summary(ws, ov, fref):
         ("Compute in cost of revenue (COGS)", cogs, USD, "pct", "Customer post-training, inference, evals"),
         ("Compute in R&D", rnd, USD, "pct", "Research, platform" + ", idle"),
         ("Unallocated share of spend", f'IFERROR({sumifs(AL("I"), AL("A"), "@M", AL("D"), chr(34) + "unallocated" + chr(34))}/({total}-{sumifs(AL("I"), AL("A"), "@M", AL("D"), chr(34) + "idle_reserved" + chr(34))}),0)', PCT, "pp", "Fix on the Classification tab"),
-        ("Customer revenue", sumifs(RV("C"), RV("A"), "@M"), USD, "pct", "Data_Revenue"),
-        ("Gross margin after customer compute", f'IFERROR(1-{cogs}/{sumifs(RV("C"), RV("A"), "@M")},"")', PCT, "pp", "Before overhead loading; see Customers"),
+        ("Customer revenue (booked)", sumifs(RV("C"), RV("A"), "@M"), USD, "pct", "Data_Revenue"),
+        ("Usage-billed revenue", sumifs(rng("Data_Billing", "O"), rng("Data_Billing", "A"), "@M"), USD, "pct",
+         "Tokens x list price less discount; see Customers and Check 14"),
+        ("Third-party model cost (resold tokens)", sumifs(rng("Data_ApiCost", "D"), rng("Data_ApiCost", "A"), "@M"), USD, "pct",
+         "Vendor cost of evaluation / grader models"),
+        ("Gross margin", f'IFERROR(1-({cogs}+{sumifs(rng("Data_ApiCost", "D"), rng("Data_ApiCost", "A"), "@M")})/{sumifs(RV("C"), RV("A"), "@M")},"")',
+         PCT, "pp", "Booked revenue less customer GPU and third-party cost, before overhead"),
         ("Compute budget", sumifs(BU("C"), BU("A"), "@M"), USD, "pct", "Data_Budget"),
         ("Spend vs budget", f'IFERROR({total}/{sumifs(BU("C"), BU("A"), "@M")}-1,"")', PCT, "pp", "Positive = over budget"),
     ]
@@ -564,71 +576,79 @@ def build_allocation(ws):
 
 # ------------------------------------------------------------------ Customers
 def build_customers(ws, ov):
-    title(ws, "Customers: compute cost and gross margin",
-          "Revenue from Data_Revenue, compute from Data_Alloc. Loaded margin adds each customer's share of idle and platform cost (Overrides sets how much).")
-    # month-level pools used for loading overhead
-    put(ws, "J4", "This month: overhead pool (idle + platform)", NOTE)
-    put(ws, "M4", f'={sumifs(AL("I"), AL("A"), ASOF, AL("D"), chr(34) + "idle_reserved" + chr(34))}+{sumifs(AL("I"), AL("A"), ASOF, AL("D"), chr(34) + "platform_dev" + chr(34))}', BOLD, USD)
-    put(ws, "J5", "Usage base (all spend except idle, platform, unallocated)", NOTE)
-    put(ws, "M5", f'={sumifs(AL("I"), AL("A"), ASOF)}-M4-{sumifs(AL("I"), AL("A"), ASOF, AL("D"), chr(34) + "unallocated" + chr(34))}', BOLD, USD)
-    put(ws, "J6", "Share of overhead loaded onto customers", NOTE)
-    put(ws, "M6", f"={ov['oh_pct']}", BOLD, PCT0)
+    title(ws, "Customers: revenue, cost to serve and gross margin",
+          "Revenue booked (Data_Revenue) vs what usage bills at list price less discount (Data_Billing). Cost = GPU (Data_Alloc) + third-party "
+          "model tokens resold to them (Data_ApiCost). Loaded margin adds a share of idle and platform cost (Overrides).")
+    put(ws, "O4", "This month: overhead pool (idle + platform)", NOTE)
+    put(ws, "S4", f'={sumifs(AL("I"), AL("A"), ASOF, AL("D"), chr(34) + "idle_reserved" + chr(34))}+{sumifs(AL("I"), AL("A"), ASOF, AL("D"), chr(34) + "platform_dev" + chr(34))}', BOLD, USD)
+    put(ws, "O5", "GPU usage base (all GPU spend except idle, platform, unallocated)", NOTE)
+    put(ws, "S5", f'={sumifs(AL("I"), AL("A"), ASOF)}-S4-{sumifs(AL("I"), AL("A"), ASOF, AL("D"), chr(34) + "unallocated" + chr(34))}', BOLD, USD)
+    put(ws, "O6", "Share of overhead loaded onto customers", NOTE)
+    put(ws, "S6", f"={ov['oh_pct']}", BOLD, PCT0)
     put(ws, "A5", '=IF(Start!$I$11<>"OK","Warning: some revenue customers aren\'t on Data_Customers, so they are missing below","")', RED_B)
+    has_bill = "COUNT(Data_Billing!$O:$O)>0"
     h = 8
-    header(ws, h, ["Customer", "Name", "Revenue", "Post-training", "Inference", "Evals", "Other", "Direct compute",
-                   "Gross margin", "GM %", "Overhead share", "Loaded compute", "Loaded margin", "Loaded GM %", "GPU-hours",
-                   "Compute / revenue"])
+    header(ws, h, ["Customer", "Name", "Revenue booked", "Usage-billed (list less discount)", "Booked minus billed",
+                   "GPU: post-training", "GPU: inference", "GPU: evals", "GPU: other", "Third-party models",
+                   "Direct cost", "Gross margin", "GM %", "Overhead share", "Loaded cost", "Loaded margin", "Loaded GM %",
+                   "GPU-hours", "Cost / revenue"])
     first = h + 1
+    BI = lambda c: rng("Data_Billing", c)  # noqa: E731
     for n in range(1, MAX_CUSTOMERS + 1):
         r = h + n
         put(ws, f"A{r}", f"={ix('Data_Customers', 'A', n)}")
         put(ws, f"B{r}", f"={ix('Data_Customers', 'B', n)}")
-        g = lambda expr, fmt=USD, font=BLACK: (expr, fmt, font)  # noqa: E731
+        gb = lambda b: sumifs(AL("I"), AL("A"), ASOF, AL("E"), f"$A{r}", AL("D"), chr(34) + b + chr(34))  # noqa: E731
         cells = {
-            "C": g(f'={sumifs(RV("C"), RV("A"), ASOF, RV("B"), f"$A{r}")}'),
-            "D": g(f'={sumifs(AL("I"), AL("A"), ASOF, AL("E"), f"$A{r}", AL("D"), chr(34) + "customer_post_training" + chr(34))}'),
-            "E": g(f'={sumifs(AL("I"), AL("A"), ASOF, AL("E"), f"$A{r}", AL("D"), chr(34) + "customer_inference" + chr(34))}'),
-            "F": g(f'={sumifs(AL("I"), AL("A"), ASOF, AL("E"), f"$A{r}", AL("D"), chr(34) + "customer_evals" + chr(34))}'),
-            "G": g(f'={sumifs(AL("I"), AL("A"), ASOF, AL("E"), f"$A{r}")}-D{r}-E{r}-F{r}'),
-            "H": g(f"=SUM(D{r}:G{r})", USD, BOLD),
-            "I": g(f"=C{r}-H{r}", USD, BOLD),
-            "J": g(f'=IF(C{r}=0,"",I{r}/C{r})', PCT, BOLD),
-            "K": g(f"=IFERROR(H{r}/$M$5*$M$4*$M$6,0)"),
-            "L": g(f"=H{r}+K{r}"),
-            "M": g(f"=C{r}-L{r}"),
-            "N": g(f'=IF(C{r}=0,"",M{r}/C{r})', PCT),
-            "O": g(f'={sumifs(AL("H"), AL("A"), ASOF, AL("E"), f"$A{r}")}', NUM),
-            "P": g(f'=IF(C{r}=0,"",H{r}/C{r})', PCT),
+            "C": (sumifs(RV("C"), RV("A"), ASOF, RV("B"), f"$A{r}"), USD, BOLD),
+            "D": (f'IF({has_bill},{sumifs(BI("O"), BI("A"), ASOF, BI("B"), f"$A{r}")},"")', USD, BLACK),
+            "E": (f'IF(D{r}="","",C{r}-D{r})', USD, BLACK),
+            "F": (gb("customer_post_training"), USD, BLACK),
+            "G": (gb("customer_inference"), USD, BLACK),
+            "H": (gb("customer_evals"), USD, BLACK),
+            "I": (f'{sumifs(AL("I"), AL("A"), ASOF, AL("E"), f"$A{r}")}-F{r}-G{r}-H{r}', USD, BLACK),
+            "J": (sumifs(rng("Data_ApiCost", "D"), rng("Data_ApiCost", "A"), ASOF, rng("Data_ApiCost", "B"), f"$A{r}"), USD, BLACK),
+            "K": (f"SUM(F{r}:J{r})", USD, BOLD),
+            "L": (f"C{r}-K{r}", USD, BOLD),
+            "M": (f'IF(C{r}=0,"",L{r}/C{r})', PCT, BOLD),
+            "N": (f"IFERROR(SUM(F{r}:I{r})/$S$5*$S$4*$S$6,0)", USD, BLACK),
+            "O": (f"K{r}+N{r}", USD, BLACK),
+            "P": (f"C{r}-O{r}", USD, BLACK),
+            "Q": (f'IF(C{r}=0,"",P{r}/C{r})', PCT, BLACK),
+            "R": (sumifs(AL("H"), AL("A"), ASOF, AL("E"), f"$A{r}"), NUM, BLACK),
+            "S": (f'IF(C{r}=0,"",K{r}/C{r})', PCT, BLACK),
         }
         for col, (expr, fmt, font) in cells.items():
-            put(ws, f"{col}{r}", f'=IF($A{r}="","",{expr[1:]})', font, fmt)
+            put(ws, f"{col}{r}", f'=IF($A{r}="","",{expr})', font, fmt)
     last = h + MAX_CUSTOMERS
     tr = last + 1
     put(ws, f"A{tr}", "All customers", BOLD)
-    for col in "CDEFGHIKLMO":
-        put(ws, f"{col}{tr}", f"=SUM({col}{first}:{col}{last})", BOLD, NUM if col == "O" else USD, TOT)
-    put(ws, f"J{tr}", f'=IF(C{tr}=0,"",I{tr}/C{tr})', BOLD, PCT, TOT)
-    put(ws, f"N{tr}", f'=IF(C{tr}=0,"",M{tr}/C{tr})', BOLD, PCT, TOT)
-    put(ws, f"P{tr}", f'=IF(C{tr}=0,"",H{tr}/C{tr})', BOLD, PCT, TOT)
+    for col in "CDEFGHIJKLNOPR":
+        put(ws, f"{col}{tr}", f"=SUM({col}{first}:{col}{last})", BOLD, NUM if col == "R" else USD, TOT)
+    for col, num in (("M", "L"), ("Q", "P"), ("S", "K")):
+        put(ws, f"{col}{tr}", f'=IF(C{tr}=0,"",{num}{tr}/C{tr})', BOLD, PCT, TOT)
     neg = PatternFill("solid", fgColor="F4CCCC")
-    for col in ("J", "N"):
+    for col in ("M", "Q"):
         ws.conditional_formatting.add(f"{col}{first}:{col}{last}", CellIsRule(operator="lessThan", formula=["0"], fill=neg))
+    ws.conditional_formatting.add(f"E{first}:E{last}", FormulaRule(formula=[f'AND(ISNUMBER(E{first}),ABS(E{first})>0.02*D{first})'], fill=neg))
     # 12-month trend
     r = tr + 3
-    section(ws, r, "Twelve-month trend, all customers", 16)
+    section(ws, r, "Twelve-month trend, all customers", 19)
     month_cols(ws, r + 1, col0=3, label="")
     put(ws, f"B{r + 1}", "", HDR, None, HFILL)
     M = lambda j: f"{CL(3 + j)}${r + 1}"  # noqa: E731
-    trend = [("Revenue", lambda j: sumifs(RV("C"), RV("A"), M(j)), USD),
-             ("Direct customer compute", lambda j: f'SUMPRODUCT(SUMIFS({AL("I")},{AL("A")},{M(j)},{AL("E")},Data_Customers!$A$2:$A$1000))', USD),
-             ("Gross margin after compute", lambda j: f'IFERROR(1-{CL(3 + j)}{r + 3}/{CL(3 + j)}{r + 2},"")', PCT)]
+    trend = [("Revenue booked", lambda j: sumifs(RV("C"), RV("A"), M(j)), USD),
+             ("Usage-billed revenue", lambda j: sumifs(BI("O"), BI("A"), M(j)), USD),
+             ("GPU cost of customer work", lambda j: f'SUMPRODUCT(SUMIFS({AL("I")},{AL("A")},{M(j)},{AL("E")},Data_Customers!$A$2:$A$1000))', USD),
+             ("Third-party model cost", lambda j: sumifs(rng("Data_ApiCost", "D"), rng("Data_ApiCost", "A"), M(j)), USD),
+             ("Gross margin", lambda j: f'IFERROR(1-({CL(3 + j)}{r + 4}+{CL(3 + j)}{r + 5})/{CL(3 + j)}{r + 2},"")', PCT)]
     for k, (lab, f, fmt) in enumerate(trend, start=2):
         put(ws, f"B{r + k}", lab, BOLD)
         for j in range(WINDOW):
             put(ws, f"{CL(3 + j)}{r + k}", f"={f(j)}", BLACK, fmt)
     # per-customer GM% by month
-    r = r + 6
-    section(ws, r, "Gross margin after compute, by customer and month", 16)
+    r = r + 8
+    section(ws, r, "Gross margin by customer and month (GPU + third-party cost)", 19)
     month_cols(ws, r + 1, col0=3, label="")
     put(ws, f"B{r + 1}", "", HDR, None, HFILL)
     M = lambda j: f"{CL(3 + j)}${r + 1}"  # noqa: E731
@@ -638,12 +658,106 @@ def build_customers(ws, ov):
         put(ws, f"B{rr}", f"=B{h + n}")
         for j in range(WINDOW):
             rev = sumifs(RV("C"), RV("A"), M(j), RV("B"), f"$A{rr}")
-            cost = sumifs(AL("I"), AL("A"), M(j), AL("E"), f"$A{rr}")
-            put(ws, f"{CL(3 + j)}{rr}", f'=IF($A{rr}="","",IF({rev}=0,"",1-{cost}/{rev}))', BLACK, PCT0)
+            cost = (sumifs(AL("I"), AL("A"), M(j), AL("E"), f"$A{rr}") + "+"
+                    + sumifs(rng("Data_ApiCost", "D"), rng("Data_ApiCost", "A"), M(j), rng("Data_ApiCost", "B"), f"$A{rr}"))
+            put(ws, f"{CL(3 + j)}{rr}", f'=IF($A{rr}="","",IF({rev}=0,"",1-({cost})/{rev}))', BLACK, PCT0)
     ws.conditional_formatting.add(f"C{r + 2}:N{r + 1 + MAX_CUSTOMERS}",
                                   ColorScaleRule(start_type="num", start_value=-0.2, start_color="F8696B", mid_type="num",
-                                                 mid_value=0.4, mid_color="FFEB84", end_type="num", end_value=0.9, end_color="63BE7B"))
-    widths(ws, {"A": 12, "B": 22, **{CL(3 + j): 12 for j in range(14)}})
+                                                 mid_value=0.3, mid_color="FFEB84", end_type="num", end_value=0.7, end_color="63BE7B"))
+    widths(ws, {"A": 12, "B": 22, **{CL(3 + j): 12 for j in range(17)}})
+    ws.row_dimensions[h].height = 42
+    ws.freeze_panes = f"C{h + 1}"
+
+
+# ------------------------------------------------------------------ Models
+def build_models(ws):
+    title(ws, "Models: what each model earns vs what it costs to run",
+          "Billed = tokens x list price less customer discount (Data_Billing). GPU = customer jobs on that model (Data_Alloc). "
+          "Third-party = vendor cost of resold evaluation / grader tokens (Data_ApiCost). Before idle and platform overhead.")
+    BI = lambda c: rng("Data_Billing", c)  # noqa: E731
+    AC = lambda c: rng("Data_ApiCost", c)  # noqa: E731
+    h = 5
+    header(ws, h, ["Model", "Slug", "Kind", "Tokens this month (M)", "Billed revenue", "GPU-hours", "GPU cost", "Third-party cost",
+                   "Gross margin", "GM %", "Billed per GPU-hour", "GPU cost per GPU-hour", "Sample $/M (list)", "Train $/M (list)"])
+    cust = ["customer_post_training", "customer_inference", "customer_evals"]
+    for n in range(1, MAX_MODELS + 1):
+        r = h + n
+        put(ws, f"B{r}", f"={ix('Data_Lists', 'F', n)}")
+        pr = lambda col: f"INDEX(Data_Prices!${col}:${col},MATCH($B{r},Data_Prices!$A:$A,0))"  # noqa: E731
+        gpu = lambda c: "+".join(sumifs(AL(c), AL("A"), ASOF, AL("J"), f"$B{r}", AL("D"), chr(34) + b + chr(34)) for b in cust)  # noqa: E731
+        toks = "+".join(sumifs(BI(c), BI("A"), ASOF, BI("C"), f"$B{r}") for c in "EFGHI")
+        cells = {
+            "A": (f'IFERROR({pr("B")},$B{r})', None, BOLD),
+            "C": (f'IFERROR({pr("C")},"not on price list")', None, BLACK),
+            "D": (f"({toks})/1e6", NUM, BLACK),
+            "E": (sumifs(BI("O"), BI("A"), ASOF, BI("C"), f"$B{r}"), USD, BOLD),
+            "F": (gpu("H"), NUM, BLACK),
+            "G": (gpu("I"), USD, BLACK),
+            "H": (sumifs(AC("D"), AC("A"), ASOF, AC("C"), f"$B{r}"), USD, BLACK),
+            "I": (f"E{r}-G{r}-H{r}", USD, BOLD),
+            "J": (f'IF(E{r}=0,"",I{r}/E{r})', PCT, BOLD),
+            "K": (f'IF(F{r}=0,"",E{r}/F{r})', USD2, BLACK),
+            "L": (f'IF(F{r}=0,"",G{r}/F{r})', USD2, BLACK),
+            "M": (f'IFERROR({pr("G")},"")', USD2, NOTE),
+            "N": (f'IFERROR(IF({pr("H")}=0,"",{pr("H")}),"")', USD2, NOTE),
+        }
+        for col, (expr, fmt, font) in cells.items():
+            put(ws, f"{col}{r}", f'=IF($B{r}="","",{expr})', font, fmt)
+    last = h + MAX_MODELS
+    tr = last + 1
+    put(ws, f"A{tr}", "All models", BOLD)
+    for col in "DEFGHI":
+        put(ws, f"{col}{tr}", f"=SUM({col}{h + 1}:{col}{last})", BOLD, NUM if col in "DF" else USD, TOT)
+    put(ws, f"J{tr}", f'=IF(E{tr}=0,"",I{tr}/E{tr})', BOLD, PCT, TOT)
+    neg = PatternFill("solid", fgColor="F4CCCC")
+    ws.conditional_formatting.add(f"I{h + 1}:J{last}", CellIsRule(operator="lessThan", formula=["0"], fill=neg))
+    ws.conditional_formatting.add(f"C{h + 1}:C{last}", FormulaRule(formula=[f'C{h + 1}="not on price list"'], fill=neg))
+    # revenue by product
+    r = tr + 2
+    section(ws, r, "This month's billed revenue by product", 14)
+    header(ws, r + 1, ["Product", "Billed revenue", "Share", "What it is"])
+    prods = [("train", "Training tokens (and the sampling / prefill inside training runs)"),
+             ("deploy", "Deployed models, per token; no hourly charge, so idle serving GPUs are our cost"),
+             ("eval", "Evaluating a trainable model (same rates, no train charge)"),
+             ("grade", "Third-party evaluation / grader models resold per token"),
+             ("sandbox", "Sandbox CPU-hours and GiB-hours"),
+             ("storage", "Trace storage above the free allowance")]
+    for k, (prod, what) in enumerate(prods, start=2):
+        rr = r + k
+        put(ws, f"A{rr}", prod)
+        put(ws, f"B{rr}", f'={sumifs(BI("O"), BI("A"), ASOF, BI("D"), chr(34) + prod + chr(34))}', BOLD, USD)
+        put(ws, f"C{rr}", f"=IFERROR(B{rr}/SUM($B${r + 2}:$B${r + 1 + len(prods)}),0)", BLACK, PCT)
+        put(ws, f"D{rr}", what, NOTE)
+    # GM by model and month
+    r = r + len(prods) + 3
+    section(ws, r, "Gross margin by model and month", 14)
+    month_cols(ws, r + 1, col0=3, label="")
+    put(ws, f"A{r + 1}", "Model", HDR, None, HFILL)
+    put(ws, f"B{r + 1}", "Slug", HDR, None, HFILL)
+    M = lambda j: f"{CL(3 + j)}${r + 1}"  # noqa: E731
+    for n in range(1, MAX_MODELS + 1):
+        rr = r + 1 + n
+        put(ws, f"A{rr}", f"=A{h + n}")
+        put(ws, f"B{rr}", f"=B{h + n}", NOTE)
+        for j in range(WINDOW):
+            bill = sumifs(BI("O"), BI("A"), M(j), BI("C"), f"$B{rr}")
+            cost = "+".join([sumifs(AL("I"), AL("A"), M(j), AL("J"), f"$B{rr}", AL("D"), chr(34) + b + chr(34)) for b in cust]
+                            + [sumifs(AC("D"), AC("A"), M(j), AC("C"), f"$B{rr}")])
+            put(ws, f"{CL(3 + j)}{rr}", f'=IF($B{rr}="","",IF({bill}=0,"",1-({cost})/{bill}))', BLACK, PCT0)
+    ws.conditional_formatting.add(f"C{r + 2}:N{r + 1 + MAX_MODELS}",
+                                  ColorScaleRule(start_type="num", start_value=-0.2, start_color="F8696B", mid_type="num",
+                                                 mid_value=0.3, mid_color="FFEB84", end_type="num", end_value=0.7, end_color="63BE7B"))
+    # price list
+    r = r + MAX_MODELS + 3
+    section(ws, r, "Price list in use ($ per million tokens), from Data_Prices", 14)
+    put(ws, f"F{r}", "Source: docs.trajectory.ai/pricing. Token volumes in the example are synthetic.", NOTE, fill=SEC)
+    header(ws, r + 1, ["Model", "Slug", "Kind", "Prefill", "Cached prefill", "Cache write", "Sample", "Train"])
+    for n in range(1, 41):
+        rr = r + 1 + n
+        for col, src in zip("ABCDEFGH", "BACDEFGH"):
+            put(ws, f"{col}{rr}", f"={ix('Data_Prices', src, n)}", NOTE if col == "B" else BLACK, None if col in "ABC" else USD2)
+    widths(ws, {"A": 24, "B": 34, "C": 12, **{CL(4 + j): 13 for j in range(11)}})
+    ws.row_dimensions[h].height = 30
     ws.freeze_panes = f"C{h + 1}"
 
 

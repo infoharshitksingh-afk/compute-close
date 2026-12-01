@@ -14,7 +14,7 @@ SOURCES = {
                 "classifier reads to put each job in a bucket.",
         "fields": {"required": ["date", "provider", "gpu_type", "gpu_hours", "job_id"],
                    "optional": ["cluster", "namespace", "job_name", "project_tag", "submitted_by", "team",
-                                "run_id", "pricing_type"]},
+                                "run_id", "pricing_type", "model"]},
     },
     "provider_invoices": {
         "required": True,
@@ -41,12 +41,34 @@ SOURCES = {
         "required": False,
         "what": "Customer list (id and display name). The classifier can only assign a job to a customer on "
                 "this list or in the run registry / tag map.",
-        "fields": {"required": ["customer"], "optional": ["display_name", "aliases"]},
+        "fields": {"required": ["customer"], "optional": ["display_name", "aliases", "discount_pct"]},
     },
     "customer_revenue": {
         "required": False,
         "what": "Recognised revenue per customer per month. Enables gross margin on the Customers tab.",
         "fields": {"required": ["month", "customer", "revenue_usd"], "optional": []},
+    },
+    "token_usage": {
+        "required": False,
+        "what": "What each customer used, by month, model and product (train / eval / deploy / grade): token "
+                "counts by type, plus sandbox CPU-hours and GiB-hours and trace storage. Priced at the price list "
+                "less the customer's discount, this is usage-billed revenue.",
+        "fields": {"required": ["month", "customer", "product"],
+                   "optional": ["model", "prefill_tokens", "cached_prefill_tokens", "cache_write_tokens", "sample_tokens",
+                                "train_tokens", "cpu_hours", "gib_hours", "storage_gb"]},
+    },
+    "price_list": {
+        "required": False,
+        "what": "Price per million tokens for every model, by token type. A copy of the public pricing page ships "
+                "in reference/trajectory_pricing.csv.",
+        "fields": {"required": ["slug", "prefill", "cached_prefill", "sample"],
+                   "optional": ["model_name", "kind", "cache_write", "train"]},
+    },
+    "api_spend": {
+        "required": False,
+        "what": "What third-party model providers charged for evaluation / grader tokens resold to customers. "
+                "Without a customer column, the cost is split by each customer's billed tokens on that model.",
+        "fields": {"required": ["month", "model", "amount_usd"], "optional": ["vendor", "customer"]},
     },
     "budget": {
         "required": False,
@@ -101,14 +123,38 @@ SYNONYMS = {
     "field": ["field", "match_field", "tag_field"],
     "pattern": ["pattern", "match", "glob", "tag"],
     "note": ["note", "notes", "comment"],
+    "model": ["model", "model_slug", "slug", "base_model"],
+    "product": ["product", "usage_type", "kind", "workload"],
+    "prefill_tokens": ["prefill_tokens", "input_tokens", "prompt_tokens"],
+    "cached_prefill_tokens": ["cached_prefill_tokens", "cached_input_tokens", "cached_tokens"],
+    "cache_write_tokens": ["cache_write_tokens", "cache_creation_tokens"],
+    "sample_tokens": ["sample_tokens", "output_tokens", "completion_tokens"],
+    "train_tokens": ["train_tokens", "training_tokens"],
+    "cpu_hours": ["cpu_hours", "sandbox_cpu_hours"],
+    "gib_hours": ["gib_hours", "memory_gib_hours", "sandbox_gib_hours"],
+    "storage_gb": ["storage_gb", "trace_storage_gb", "gb_month"],
+    "slug": ["slug", "model_slug", "model_id"],
+    "model_name": ["model_name", "model", "name", "display_name"],
+    "prefill": ["prefill", "input_price", "prefill_price"],
+    "cached_prefill": ["cached_prefill", "cached_input_price"],
+    "cache_write": ["cache_write", "cache_write_price"],
+    "sample": ["sample", "output_price", "sample_price"],
+    "train": ["train", "train_price"],
+    "kind": ["kind", "model_kind", "type"],
+    "vendor": ["vendor", "provider", "supplier"],
+    "discount_pct": ["discount_pct", "discount", "price_discount"],
 }
 
 DATE_FIELDS = {"date", "start_date", "end_date"}
 MONTH_FIELDS = {"month"}
 NUMERIC_FIELDS = {"gpu_hours", "hours_billed", "amount_usd", "rate_per_gpu_hour", "credits_usd", "committed_gpus",
-                  "overage_rate", "notice_days", "planned_gpu_hours", "revenue_usd", "budget_usd"}
+                  "overage_rate", "notice_days", "planned_gpu_hours", "revenue_usd", "budget_usd", "discount_pct",
+                  "prefill_tokens", "cached_prefill_tokens", "cache_write_tokens", "sample_tokens", "train_tokens",
+                  "cpu_hours", "gib_hours", "storage_gb", "prefill", "cached_prefill", "cache_write", "sample", "train"}
 BOOL_FIELDS = {"auto_renew"}
-LOWER_FIELDS = {"provider", "gpu_type", "bucket", "customer", "line_type", "pricing_type", "field"}
+LOWER_FIELDS = {"provider", "gpu_type", "bucket", "customer", "line_type", "pricing_type", "field", "model", "slug",
+                "product", "kind", "vendor"}
+PRODUCTS = ["train", "eval", "deploy", "grade", "sandbox", "storage"]
 
 # The buckets every GPU-hour ends up in. 'idle_reserved' is never classified: it is the reserved
 # capacity nobody used, derived from contracts. 'unallocated' is what the classifier couldn't place.

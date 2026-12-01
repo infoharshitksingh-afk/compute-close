@@ -12,6 +12,11 @@ Writes examples/data/*.csv. Planted problems the close should catch (all in the 
   5. The Meridian post-training run started 2026-11-03 runs 40% over its planned GPU-hours.
   6. Research training spend runs over budget in Nov.
   7. The Northbeam H100 contract's notice deadline falls in early Dec 2026.
+  8. Quantfin's booked Nov revenue is ~9% below what its token usage bills at list price less discount.
+  9. GPT-6 Astra grader tokens resold to Meridian cost more from the vendor than Meridian is billed;
+     Ferrous's 35% design-partner discount also applies to resold Gemini tokens, so those lose money too.
+Customer usage is priced with Trajectory's PUBLIC list prices (reference/trajectory_pricing.csv); the token
+volumes behind them are synthetic.
 And jobs whose tags no rule matches, for the Jev -> LLM classifier to sort out.
 """
 
@@ -22,7 +27,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "data"
 START, END = date(2025, 11, 1), date(2026, 11, 30)
-rng = random.Random(20261201)
+rng = random.Random(20261203)
 
 
 def days(a, b):
@@ -45,13 +50,23 @@ def months_between(a, b):
 
 
 # ------------------------------------------------------------------ reference data
-CUSTOMERS = [  # id, display name, aliases, onboarded, revenue at onboarding, revenue in Nov 2026
+CUSTOMERS = [  # id, display name, aliases, onboarded (the last two numbers are unused: revenue now comes from token usage)
     ("lexora", "Lexora Legal AI", "lex", date(2025, 11, 1), 170_000, 290_000),
     ("meridian", "Meridian Health", "mrd;meridian-health", date(2026, 1, 1), 70_000, 185_000),
     ("quantfin", "Quantfin Research", "qf", date(2026, 3, 1), 55_000, 135_000),
     ("beacon", "Beacon Support", "bcn", date(2026, 6, 1), 45_000, 80_000),
     ("ferrous", "Ferrous Robotics", "fe;ferro", date(2026, 9, 1), 30_000, 65_000),
 ]
+# Base model each customer trains / serves, the third-party grader it uses, its discount, and the
+# list revenue it generates per GPU-hour of its own jobs (synthetic throughput).
+ECON = {
+    "lexora": ("qwen/qwen3.5-397b-a17b", "anthropic/claude-sonnet-5.5", 0.10, 4.6),
+    "meridian": ("nvidia/nvidia-nemotron-3-ultra-550b-a55b-bf16", "openai/gpt-6-astra", 0.0, 4.4),
+    "quantfin": ("deepseek-ai/deepseek-v4.1-flash", "openai/gpt-6-sol", 0.05, 4.0),
+    "beacon": ("qwen/qwen3.6-35b-a3b", "openai/gpt-6-luna", 0.0, 2.7),
+    "ferrous": ("z-ai/glm-5.3", "google/gemini-3.1-pro-preview", 0.35, 3.3),
+}
+RESEARCH_MODELS = ["qwen/qwen3.8-27b", "nvidia/nvidia-nemotron-3.5-super-120b-a12b-bf16"]
 CONTRACTS = [  # id, provider, gpu, start, end, gpus, rate, overage, notice days, auto renew
     ("NB-2025-01", "northbeam", "h100", date(2025, 6, 1), date(2027, 1, 31), 192, 2.10, 3.20, 60, False),
     ("NB-2026-02", "northbeam", "h100", date(2026, 9, 1), date(2027, 1, 31), 64, 2.25, 3.20, 60, False),
@@ -91,8 +106,9 @@ def add(start, length, gpus, prefer, bucket, customer, **tags):
         k = (prov, gpu, start + timedelta(days=i))
         load[k] = load.get(k, 0) + gpus
     _seq[0] += 1
+    model = ECON[customer][0] if customer in ECON else (rng.choice(RESEARCH_MODELS) if bucket.startswith("research") else "")
     jobs.append(dict(job_id=f"j{_seq[0]:06d}", start=start, length=length, gpus=gpus, provider=prov, gpu=gpu,
-                     util=rng.uniform(0.88, 0.99), truth_bucket=bucket, truth_customer=customer or "", **tags))
+                     util=rng.uniform(0.88, 0.99), truth_bucket=bucket, truth_customer=customer or "", model=model, **tags))
 
 
 def big_pools(d):
@@ -209,7 +225,7 @@ for j in jobs:
                    gpu_hours=hrs, job_id=j["job_id"], cluster=f"{j['provider']}-{'east' if j['provider'] != 'cobalt' else 'tx1'}",
                    namespace=j["namespace"], job_name=j["job_name"], project=j["project_tag"],
                    user=j["submitted_by"], run_id=j["run_id"],
-                   pricing="reserved" if j["provider"] != "stratus" else "on_demand")
+                   pricing="reserved" if j["provider"] != "stratus" else "on_demand", model=j["model"])
         usage.append(row)
 true_hours = {}
 for r in usage:
@@ -261,14 +277,67 @@ for m in sorted({month(d) for d in days(START, END)}):
     if m >= date(2026, 3, 1):
         line(m, "cobalt", None, "network egress", 0, None, 4_200 + rng.uniform(-300, 300))
 
-# ------------------------------------------------------------------ revenue, budget
+# ------------------------------------------------------------------ token usage, revenue, third-party cost
+PRICES = {}
+with open(Path(__file__).resolve().parent.parent / "reference" / "trajectory_pricing.csv") as f:
+    for r in csv.DictReader(f):
+        PRICES[r["slug"].lower()] = {k: float(r[k]) if r[k] else 0.0 for k in ("prefill", "cached_prefill", "cache_write", "sample", "train")}
+MIX = {  # share of tokens by type for each product (synthetic)
+    "train": {"train_tokens": 0.60, "sample_tokens": 0.25, "prefill_tokens": 0.10, "cached_prefill_tokens": 0.05},
+    "deploy": {"prefill_tokens": 0.55, "cached_prefill_tokens": 0.25, "sample_tokens": 0.20},
+    "eval": {"prefill_tokens": 0.50, "cached_prefill_tokens": 0.20, "sample_tokens": 0.30},
+    "grade": {"prefill_tokens": 0.65, "cached_prefill_tokens": 0.20, "cache_write_tokens": 0.05, "sample_tokens": 0.10},
+}
+KEY = {"prefill_tokens": "prefill", "cached_prefill_tokens": "cached_prefill", "cache_write_tokens": "cache_write",
+       "sample_tokens": "sample", "train_tokens": "train"}
+PRODUCT = {"customer_post_training": "train", "customer_inference": "deploy", "customer_evals": "eval"}
+
+
+def price_of(tokens, slug):
+    p = PRICES[slug]
+    return sum(tokens.get(k, 0) / 1e6 * p[KEY[k]] for k in KEY)
+
+
+hrs = {}  # (month, customer, product) -> GPU-hours actually run (truth, before planted export errors)
+for j in jobs:
+    if j["truth_customer"] and j["truth_bucket"] in PRODUCT:
+        for i in range(j["length"]):
+            dd = j["start"] + timedelta(days=i)
+            if dd <= END:
+                k = (month(dd), j["truth_customer"], PRODUCT[j["truth_bucket"]])
+                hrs[k] = hrs.get(k, 0) + j["gpus"] * 24 * j["util"]
+tokens, api, billed = [], [], {}
+for (m, cid, prod), h in sorted(hrs.items()):
+    base, grader, disc, rev_per_h = ECON[cid]
+    target = h * rev_per_h * rng.uniform(0.95, 1.05)
+    unit = price_of({k: v * 1e6 for k, v in MIX[prod].items()}, base) / 1e6  # $ per token at this mix
+    n = target / unit
+    row = {k: int(n * v) for k, v in MIX[prod].items()}
+    tokens.append(dict(month=m.strftime("%Y-%m"), customer=cid, model=base, product=prod, **row))
+    billed[(m, cid)] = billed.get((m, cid), 0) + price_of(row, base) * (1 - disc)
+    if prod == "eval":  # grading the evals with a third-party model
+        g = {k: int(h * 1.4e6 * v) for k, v in MIX["grade"].items()}
+        tokens.append(dict(month=m.strftime("%Y-%m"), customer=cid, model=grader, product="grade", **g))
+        list_usd = price_of(g, grader)
+        billed[(m, cid)] += list_usd * (1 - disc)
+        api.append(dict(month=m.strftime("%Y-%m"), model=grader, vendor=grader.split("/")[0], customer=cid,
+                        amount_usd=round(list_usd * (1.06 if grader == "openai/gpt-6-astra" else rng.uniform(0.74, 0.80)), 2)))
+        cpu = h * 6
+        tokens.append(dict(month=m.strftime("%Y-%m"), customer=cid, model="", product="sandbox", cpu_hours=round(cpu, 1),
+                           gib_hours=round(cpu * 4, 1)))
+        billed[(m, cid)] += (cpu * 0.20 + cpu * 4 * 0.04) * (1 - disc)
+for cid, *_ in CUSTOMERS:
+    for m in sorted({month(d) for d in days(START, END)}):
+        if (m, cid) in billed:
+            gb = 8 + 9 * months_between(START, m)
+            tokens.append(dict(month=m.strftime("%Y-%m"), customer=cid, model="", product="storage", storage_gb=gb))
+            billed[(m, cid)] += max(0, gb - 10) * 0.15 * (1 - ECON[cid][2])
 revenue = []
-for m in sorted({month(d) for d in days(START, END)}):
-    for cid, name, aliases, onb, r0, r1 in CUSTOMERS:
-        if month(onb) <= m:
-            span = max(1, months_between(onb, date(2026, 11, 1)))
-            rev = r0 + (r1 - r0) * months_between(onb, m) / span
-            revenue.append(dict(month=m.strftime("%Y-%m"), customer=cid, revenue_usd=round(rev * rng.uniform(0.97, 1.03), 2)))
+for (m, cid), v in sorted(billed.items()):
+    f = rng.uniform(0.996, 1.004)
+    if cid == "quantfin" and m == date(2026, 11, 1):
+        f = 0.91  # planted: usage that was never invoiced
+    revenue.append(dict(month=m.strftime("%Y-%m"), customer=cid, revenue_usd=round(v * f, 2)))
 
 # Budget: roughly what each bucket was expected to cost, set before the month started.
 RATE_GUESS = {("northbeam", "h100"): 2.15, ("cobalt", "h200"): 2.85, ("stratus", "h100"): 3.49, ("stratus", "a100"): 1.89}
@@ -315,7 +384,10 @@ write("vendor_contracts.csv", [dict(contract_id=c[0], provider=c[1].title(), gpu
                                     end_date=c[4], committed_gpus=c[5], rate_per_gpu_hour=c[6], overage_rate=c[7],
                                     notice_days=c[8], auto_renew=c[9]) for c in CONTRACTS])
 write("run_registry.csv", registry)
-write("customers.csv", [dict(customer=c[0], display_name=c[1], aliases=c[2]) for c in CUSTOMERS])
+write("customers.csv", [dict(customer=c[0], display_name=c[1], aliases=c[2], discount_pct=ECON[c[0]][2]) for c in CUSTOMERS])
+write("token_usage.csv", tokens, ["month", "customer", "model", "product", "prefill_tokens", "cached_prefill_tokens",
+                                  "cache_write_tokens", "sample_tokens", "train_tokens", "cpu_hours", "gib_hours", "storage_gb"])
+write("third_party_api_spend.csv", api)
 write("customer_revenue.csv", revenue)
 write("compute_budget.csv", budget)
 write("_truth_jobs.csv", [dict(job_id=j["job_id"], bucket=j["truth_bucket"], customer=j["truth_customer"]) for j in jobs])

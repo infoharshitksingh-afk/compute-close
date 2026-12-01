@@ -1,6 +1,6 @@
-customer,display_name,aliases
-lexora,Lexora Legal AI,lex
-meridian,Meridian Health,mrd;meridian-health
-quantfin,Quantfin Research,qf
-beacon,Beacon Support,bcn
-ferrous,Ferrous Robotics,fe;ferro
+customer,display_name,aliases,discount_pct
+lexora,Lexora Legal AI,lex,0.1
+meridian,Meridian Health,mrd;meridian-health,0.0
+quantfin,Quantfin Research,qf,0.05
+beacon,Beacon Support,bcn,0.0
+ferrous,Ferrous Robotics,fe;ferro,0.35

@@ -141,16 +141,61 @@ c13 AS (
              || CASE WHEN auto_renew THEN ' (auto-renews if no notice)' ELSE '' END
     FROM src_vendor_contracts, p WHERE end_date >= p.as_of_end
 ),
+c14 AS (
+    SELECT 14, 'Usage-billed revenue ties to booked revenue', b.customer || ' ' || strftime(p.as_of_month, '%Y-%m'),
+           b.billed, COALESCE(r.booked, 0), COALESCE(r.booked, 0) - b.billed,
+           CASE WHEN ABS(COALESCE(r.booked, 0) - b.billed) <= p.rev_tol * GREATEST(b.billed, 1) THEN 'PASS' ELSE 'FLAG' END,
+           'Tokens x price list, less discount, vs revenue booked. '
+             || CASE WHEN COALESCE(r.booked, 0) < b.billed THEN 'Booked is lower: usage not invoiced, or a price not in the system?'
+                     ELSE 'Booked is higher: a minimum commit, a one-off fee, or usage missing from the export?' END
+    FROM (SELECT customer, SUM(billed_usd) AS billed FROM billing, p WHERE month = p.as_of_month GROUP BY 1) b
+    LEFT JOIN (SELECT customer, SUM(revenue_usd) AS booked FROM src_customer_revenue, p WHERE month = p.as_of_month GROUP BY 1) r USING (customer), p
+    WHERE 'customer_revenue' IN (SELECT source FROM loaded)
+),
+c15 AS (
+    SELECT 15, 'Every model used is on the price list', 'reporting window', 0.0, CAST(COUNT(*) AS DOUBLE), 0.0,
+           CASE WHEN COUNT(*) = 0 THEN 'PASS' ELSE 'FLAG' END,
+           CASE WHEN COUNT(*) = 0 THEN 'All usage priced'
+                ELSE 'Not on the price list (billed at $0): ' || string_agg(DISTINCT model, ', ') END
+    FROM billing, p WHERE unpriced AND month BETWEEN p.window_start AND p.as_of_month
+),
+c16 AS (
+    SELECT 16, 'Resold third-party model tokens cover their cost', a.model || ' / ' || a.customer,
+           a.cost, COALESCE(b.billed, 0), COALESCE(b.billed, 0) - a.cost,
+           CASE WHEN COALESCE(b.billed, 0) >= a.cost THEN 'PASS' ELSE 'FLAG' END,
+           'Billed to the customer vs charged by the vendor this month'
+             || CASE WHEN COALESCE(b.disc, 0) > 0 THEN ' (customer discount ' || round(100 * b.disc) || '% applies to these tokens too)' ELSE '' END
+    FROM (SELECT customer, model, SUM(cost_usd) AS cost FROM api_cost, p WHERE month = p.as_of_month GROUP BY ALL) a
+    LEFT JOIN (SELECT customer, model, SUM(billed_usd) AS billed, MAX(discount_pct) AS disc FROM billing, p WHERE month = p.as_of_month GROUP BY ALL) b
+      USING (customer, model)
+),
+c17 AS (
+    SELECT 17, 'Models earn more than their GPU and third-party cost', m.model,
+           m.cost, m.billed, m.billed - m.cost, CASE WHEN m.billed >= m.cost THEN 'PASS' ELSE 'INFO' END,
+           'Billed $' || CAST(round(m.billed) AS BIGINT) || ' vs GPU $' || CAST(round(m.gpu) AS BIGINT)
+             || ' + third-party $' || CAST(round(m.api) AS BIGINT) || ' this month (before idle and platform overhead)'
+    FROM (SELECT model, SUM(billed) AS billed, SUM(gpu) AS gpu, SUM(api) AS api, SUM(gpu) + SUM(api) AS cost FROM (
+              SELECT model, billed_usd AS billed, 0 AS gpu, 0 AS api FROM billing, p WHERE month = p.as_of_month AND model <> ''
+              UNION ALL SELECT model, 0, cost_usd, 0 FROM alloc, p WHERE month = p.as_of_month AND model <> ''
+                    AND bucket IN ('customer_post_training', 'customer_inference', 'customer_evals')
+              UNION ALL SELECT model, 0, 0, cost_usd FROM api_cost, p WHERE month = p.as_of_month)
+          GROUP BY 1 HAVING SUM(billed) > 0 OR SUM(gpu) > 0) m
+),
 skips AS (
     SELECT n, name, 'source not connected', NULL::DOUBLE, NULL::DOUBLE, 0.0, 'SKIP', 'Connect ' || src || ' to run this check'
     FROM (VALUES (6, 'Invoice rates match the contract / rate card', 'vendor_contracts'),
                  (10, 'Reserved capacity is used', 'vendor_contracts'),
                  (11, 'Spend within budget', 'budget'),
                  (12, 'Runs within planned GPU-hours', 'run_registry'),
-                 (13, 'Contract renewals and notice deadlines', 'vendor_contracts')) t(n, name, src)
+                 (13, 'Contract renewals and notice deadlines', 'vendor_contracts'),
+                 (14, 'Usage-billed revenue ties to booked revenue', 'token_usage'),
+                 (15, 'Every model used is on the price list', 'token_usage'),
+                 (16, 'Resold third-party model tokens cover their cost', 'api_spend'),
+                 (17, 'Models earn more than their GPU and third-party cost', 'token_usage')) t(n, name, src)
     WHERE src NOT IN (SELECT source FROM loaded)
 )
 SELECT * FROM c1 UNION ALL SELECT * FROM c2 UNION ALL SELECT * FROM c3 UNION ALL SELECT * FROM c4
 UNION ALL SELECT * FROM c5 UNION ALL SELECT * FROM c6 UNION ALL SELECT * FROM c7 UNION ALL SELECT * FROM c8
 UNION ALL SELECT * FROM c9 UNION ALL SELECT * FROM c10 UNION ALL SELECT * FROM c11 UNION ALL SELECT * FROM c12
-UNION ALL SELECT * FROM c13 UNION ALL SELECT * FROM skips;
+UNION ALL SELECT * FROM c13 UNION ALL SELECT * FROM c14 UNION ALL SELECT * FROM c15 UNION ALL SELECT * FROM c16
+UNION ALL SELECT * FROM c17 UNION ALL SELECT * FROM skips;

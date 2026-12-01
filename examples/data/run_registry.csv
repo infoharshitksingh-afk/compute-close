@@ -1,174 +1,183 @@
 run_id,bucket,customer,team,planned_gpu_hours,description
-r-0101,research_training,,research-rl,4608,Research: rl-ablation-buffer-27
-r-0102,customer_post_training,lexora,applied,5376,Lexora Legal AI: RL update
-r-0104,customer_post_training,lexora,applied,3840,Lexora Legal AI: CL update
-r-0105,research_training,,research-rl,10368,Research: rl-ablation-lr-29
-r-0106,customer_post_training,lexora,applied,2304,Lexora Legal AI: RL update
-r-0108,research_training,,research-rl,10752,Research: rl-ablation-buffer-17
-r-0110,research_training,,research-rl,4608,Research: rl-ablation-buffer-23
-r-0111,research_training,,research-rl,8064,Research: rl-ablation-lr-10
-r-0112,research_training,,research-rl,4608,Research: rl-ablation-buffer-9
-r-0113,research_training,,research-rl,5760,Research: rl-ablation-kl-16
-r-0114,customer_post_training,lexora,applied,1920,Lexora Legal AI: RL update
-r-0115,research_training,,research-rl,9216,Research: rl-ablation-kl-13
-r-0116,research_training,,research-rl,5376,Research: rl-ablation-lr-18
-r-0117,research_training,,research-rl,5760,Research: rl-ablation-lr-13
-r-0118,customer_post_training,lexora,applied,4224,Lexora Legal AI: SFT update
-r-0119,customer_post_training,lexora,applied,4608,Lexora Legal AI: SFT update
-r-0123,customer_post_training,lexora,applied,3072,Lexora Legal AI: RL update
-r-0124,research_training,,research-rl,12288,Research: rl-ablation-buffer-8
-r-0125,research_training,,research-rl,5760,Research: rl-ablation-buffer-18
-r-0126,customer_post_training,lexora,applied,6912,Lexora Legal AI: SFT update
-r-0127,customer_post_training,meridian,applied,2304,Meridian Health: RL update
-r-0129,research_training,,research-rl,10752,Research: rl-ablation-reward-22
-r-0131,research_training,,research-rl,3072,Research: rl-ablation-buffer-23
-r-0133,research_training,,research-rl,5760,Research: rl-ablation-buffer-10
-r-0134,customer_post_training,lexora,applied,4032,Lexora Legal AI: CL update
-r-0135,research_training,,research-rl,10368,Research: rl-ablation-kl-20
-r-0136,customer_post_training,meridian,applied,3072,Meridian Health: CL update
-r-0137,customer_post_training,meridian,applied,8448,Meridian Health: RL update
-r-0139,research_training,,research-rl,9216,Research: rl-ablation-buffer-24
-r-0141,research_training,,research-rl,5760,Research: rl-ablation-reward-21
-r-0142,customer_post_training,meridian,applied,1920,Meridian Health: SFT update
-r-0144,customer_post_training,meridian,applied,3072,Meridian Health: RL update
-r-0146,research_training,,research-rl,5376,Research: rl-ablation-buffer-23
-r-0147,customer_post_training,lexora,applied,6336,Lexora Legal AI: SFT update
-r-0148,research_training,,research-rl,5760,Research: rl-ablation-buffer-20
-r-0149,customer_post_training,meridian,applied,3456,Meridian Health: CL update
-r-0150,research_training,,research-rl,9216,Research: rl-ablation-buffer-10
-r-0151,customer_post_training,meridian,applied,3456,Meridian Health: CL update
-r-0152,customer_post_training,meridian,applied,4224,Meridian Health: RL update
-r-0153,research_training,,research-rl,8064,Research: rl-ablation-lr-14
-r-0154,research_training,,research-rl,6912,Research: rl-ablation-buffer-3
-r-0155,research_training,,research-rl,10368,Research: rl-ablation-reward-6
-r-0156,customer_post_training,lexora,applied,1920,Lexora Legal AI: SFT update
-r-0158,research_training,,research-rl,4608,Research: rl-ablation-reward-27
-r-0159,research_training,,research-rl,4608,Research: rl-ablation-kl-12
-r-0161,customer_post_training,quantfin,applied,3072,Quantfin Research: RL update
-r-0162,customer_post_training,lexora,applied,5760,Lexora Legal AI: RL update
-r-0163,customer_post_training,quantfin,applied,3456,Quantfin Research: SFT update
-r-0164,research_training,,research-rl,5376,Research: rl-ablation-buffer-7
-r-0166,customer_post_training,meridian,applied,7680,Meridian Health: RL update
-r-0167,research_training,,research-rl,7680,Research: rl-ablation-kl-29
-r-0168,research_training,,research-rl,5376,Research: rl-ablation-buffer-16
-r-0169,customer_post_training,meridian,applied,3456,Meridian Health: RL update
-r-0170,customer_post_training,meridian,applied,6144,Meridian Health: CL update
-r-0172,research_training,,research-rl,4608,Research: rl-ablation-buffer-26
-r-0173,research_training,,research-rl,8064,Research: rl-ablation-reward-21
-r-0174,research_training,,research-rl,9216,Research: rl-ablation-reward-11
-r-0175,customer_post_training,quantfin,applied,6912,Quantfin Research: RL update
-r-0176,customer_post_training,meridian,applied,5184,Meridian Health: SFT update
-r-0178,research_training,,research-rl,5376,Research: rl-ablation-reward-22
-r-0181,customer_post_training,quantfin,applied,8448,Quantfin Research: SFT update
-r-0184,research_training,,research-rl,9216,Research: rl-ablation-kl-22
-r-0185,customer_post_training,lexora,applied,4608,Lexora Legal AI: SFT update
-r-0186,customer_post_training,meridian,applied,4224,Meridian Health: CL update
-r-0188,research_training,,research-rl,10752,Research: rl-ablation-kl-6
-r-0190,customer_post_training,meridian,applied,6144,Meridian Health: SFT update
-r-0191,research_training,,research-rl,9216,Research: rl-ablation-lr-22
+r-0101,research_training,,research-rl,5760,Research: rl-ablation-reward-25
+r-0102,research_training,,research-rl,10368,Research: rl-ablation-lr-3
+r-0103,research_training,,research-rl,6144,Research: rl-ablation-buffer-14
+r-0104,research_training,,research-rl,10752,Research: rl-ablation-buffer-21
+r-0105,research_training,,research-rl,7680,Research: rl-ablation-kl-28
+r-0106,research_training,,research-rl,12288,Research: rl-ablation-kl-8
+r-0107,customer_post_training,lexora,applied,5184,Lexora Legal AI: RL update
+r-0108,research_training,,research-rl,6144,Research: rl-ablation-kl-5
+r-0109,research_training,,research-rl,4608,Research: rl-ablation-reward-3
+r-0110,research_training,,research-rl,13824,Research: rl-ablation-kl-2
+r-0111,research_training,,research-rl,3072,Research: rl-ablation-lr-24
+r-0115,research_training,,research-rl,9216,Research: rl-ablation-reward-28
+r-0116,research_training,,research-rl,10368,Research: rl-ablation-reward-7
+r-0117,research_training,,research-rl,7680,Research: rl-ablation-kl-20
+r-0118,research_training,,research-rl,3072,Research: rl-ablation-kl-7
+r-0119,customer_post_training,lexora,applied,2688,Lexora Legal AI: CL update
+r-0120,customer_post_training,lexora,applied,3840,Lexora Legal AI: RL update
+r-0121,customer_post_training,lexora,applied,4608,Lexora Legal AI: CL update
+r-0122,research_training,,research-rl,7680,Research: rl-ablation-kl-1
+r-0123,research_training,,research-rl,12288,Research: rl-ablation-buffer-12
+r-0124,customer_post_training,lexora,applied,6912,Lexora Legal AI: CL update
+r-0126,research_training,,research-rl,7680,Research: rl-ablation-lr-11
+r-0127,customer_post_training,meridian,applied,6336,Meridian Health: CL update
+r-0130,customer_post_training,lexora,applied,6336,Lexora Legal AI: RL update
+r-0131,customer_post_training,meridian,applied,1920,Meridian Health: RL update
+r-0132,customer_post_training,meridian,applied,6144,Meridian Health: CL update
+r-0133,research_training,,research-rl,7680,Research: rl-ablation-lr-10
+r-0134,research_training,,research-rl,3072,Research: rl-ablation-kl-2
+r-0135,research_training,,research-rl,3072,Research: rl-ablation-lr-3
+r-0136,customer_post_training,meridian,applied,6144,Meridian Health: CL update
+r-0137,research_training,,research-rl,5376,Research: rl-ablation-lr-2
+r-0139,customer_post_training,meridian,applied,3072,Meridian Health: CL update
+r-0140,research_training,,research-rl,10752,Research: rl-ablation-lr-24
+r-0141,research_training,,research-rl,3840,Research: rl-ablation-buffer-2
+r-0143,research_training,,research-rl,5760,Research: rl-ablation-buffer-18
+r-0145,research_training,,research-rl,6144,Research: rl-ablation-reward-23
+r-0146,research_training,,research-rl,10752,Research: rl-ablation-lr-10
+r-0147,research_training,,research-rl,4608,Research: rl-ablation-buffer-5
+r-0148,customer_post_training,lexora,applied,3840,Lexora Legal AI: SFT update
+r-0149,research_training,,research-rl,3072,Research: rl-ablation-lr-5
+r-0150,research_training,,research-rl,4608,Research: rl-ablation-kl-13
+r-0151,customer_post_training,meridian,applied,5184,Meridian Health: SFT update
+r-0152,research_training,,research-rl,6144,Research: rl-ablation-buffer-14
+r-0153,customer_post_training,lexora,applied,3840,Lexora Legal AI: RL update
+r-0154,customer_post_training,meridian,applied,2688,Meridian Health: RL update
+r-0155,research_training,,research-rl,6144,Research: rl-ablation-buffer-9
+r-0157,customer_post_training,meridian,applied,6144,Meridian Health: SFT update
+r-0158,customer_post_training,lexora,applied,4608,Lexora Legal AI: CL update
+r-0159,customer_post_training,meridian,applied,2688,Meridian Health: CL update
+r-0160,customer_post_training,quantfin,applied,3456,Quantfin Research: RL update
+r-0161,customer_post_training,meridian,applied,8448,Meridian Health: RL update
+r-0162,research_training,,research-rl,5376,Research: rl-ablation-kl-1
+r-0163,customer_post_training,meridian,applied,4032,Meridian Health: CL update
+r-0164,customer_post_training,lexora,applied,3456,Lexora Legal AI: SFT update
+r-0165,customer_post_training,quantfin,applied,3456,Quantfin Research: CL update
+r-0166,customer_post_training,lexora,applied,7680,Lexora Legal AI: SFT update
+r-0167,customer_post_training,lexora,applied,5184,Lexora Legal AI: SFT update
+r-0169,customer_post_training,quantfin,applied,3456,Quantfin Research: RL update
+r-0170,research_training,,research-rl,3072,Research: rl-ablation-buffer-17
+r-0171,customer_post_training,lexora,applied,7680,Lexora Legal AI: SFT update
+r-0172,customer_post_training,lexora,applied,5184,Lexora Legal AI: SFT update
+r-0173,research_training,,research-rl,9216,Research: rl-ablation-lr-14
+r-0175,customer_post_training,meridian,applied,2304,Meridian Health: SFT update
+r-0176,research_training,,research-rl,6912,Research: rl-ablation-reward-20
+r-0179,customer_post_training,quantfin,applied,8448,Quantfin Research: CL update
+r-0184,customer_post_training,meridian,applied,4608,Meridian Health: RL update
+r-0185,research_training,,research-rl,4608,Research: rl-ablation-lr-8
+r-0186,research_training,,research-rl,6144,Research: rl-ablation-kl-25
+r-0187,customer_post_training,lexora,applied,5376,Lexora Legal AI: RL update
+r-0188,research_training,,research-rl,12288,Research: rl-ablation-buffer-9
+r-0189,customer_post_training,lexora,applied,7680,Lexora Legal AI: SFT update
+r-0190,research_training,,research-rl,4608,Research: rl-ablation-reward-3
 r-0192,customer_post_training,lexora,applied,3456,Lexora Legal AI: SFT update
-r-0193,customer_post_training,meridian,applied,8448,Meridian Health: SFT update
-r-0194,customer_post_training,beacon,applied,6144,Beacon Support: CL update
-r-0195,customer_post_training,quantfin,applied,2688,Quantfin Research: CL update
-r-0196,customer_post_training,beacon,applied,2688,Beacon Support: SFT update
-r-0197,research_training,,research-rl,10368,Research: rl-ablation-reward-25
-r-0202,customer_post_training,lexora,applied,3456,Lexora Legal AI: RL update
-r-0203,research_training,,research-rl,13824,Research: rl-ablation-reward-29
-r-0204,customer_post_training,meridian,applied,2688,Meridian Health: SFT update
-r-0205,customer_post_training,quantfin,applied,6336,Quantfin Research: SFT update
-r-0206,customer_post_training,meridian,applied,3456,Meridian Health: RL update
-r-0207,customer_post_training,lexora,applied,3840,Lexora Legal AI: CL update
-r-0208,customer_post_training,lexora,applied,8448,Lexora Legal AI: SFT update
-r-0210,customer_post_training,meridian,applied,7680,Meridian Health: SFT update
-r-0211,research_training,,research-rl,10752,Research: rl-ablation-reward-22
-r-0212,customer_post_training,quantfin,applied,8448,Quantfin Research: RL update
-r-0213,customer_post_training,beacon,applied,4608,Beacon Support: SFT update
-r-0215,research_training,,research-rl,3072,Research: rl-ablation-reward-15
-r-0216,customer_post_training,lexora,applied,5760,Lexora Legal AI: CL update
-r-0218,customer_post_training,meridian,applied,3840,Meridian Health: SFT update
-r-0220,customer_post_training,quantfin,applied,3456,Quantfin Research: SFT update
-r-0221,customer_post_training,meridian,applied,6912,Meridian Health: SFT update
-r-0222,customer_post_training,quantfin,applied,7680,Quantfin Research: RL update
-r-0224,research_training,,research-rl,3840,Research: gs1-sweep-29
-r-0225,customer_post_training,beacon,applied,5184,Beacon Support: SFT update
-r-0227,customer_post_training,meridian,applied,3456,Meridian Health: RL update
-r-0228,research_training,,research-rl,6912,Research: gs1-sweep-80
-r-0229,customer_post_training,beacon,applied,5184,Beacon Support: SFT update
-r-0230,customer_post_training,quantfin,applied,6912,Quantfin Research: RL update
-r-0231,customer_post_training,meridian,applied,6144,Meridian Health: RL update
-r-0232,customer_post_training,beacon,applied,2880,Beacon Support: SFT update
-r-0235,customer_post_training,meridian,applied,6336,Meridian Health: CL update
-r-0236,customer_post_training,quantfin,applied,1920,Quantfin Research: SFT update
-r-0237,customer_post_training,lexora,applied,3072,Lexora Legal AI: CL update
-r-0238,customer_post_training,quantfin,applied,2688,Quantfin Research: CL update
-r-0239,research_training,,research-rl,3072,Research: rl-ablation-lr-25
-r-0240,customer_post_training,quantfin,applied,5184,Quantfin Research: CL update
-r-0242,customer_post_training,meridian,applied,3456,Meridian Health: SFT update
-r-0245,customer_post_training,meridian,applied,7680,Meridian Health: CL update
-r-0246,customer_post_training,quantfin,applied,2880,Quantfin Research: SFT update
-r-0247,research_training,,research-rl,10368,Research: rl-ablation-buffer-5
-r-0248,customer_post_training,meridian,applied,5184,Meridian Health: RL update
-r-0250,customer_post_training,lexora,applied,3456,Lexora Legal AI: SFT update
-r-0251,research_training,,research-rl,3072,Research: gs1-sweep-30
-r-0252,customer_post_training,meridian,applied,2688,Meridian Health: RL update
-r-0253,research_training,,research-rl,9216,Research: rl-ablation-kl-2
-r-0254,customer_post_training,beacon,applied,6912,Beacon Support: SFT update
-r-0255,customer_post_training,meridian,applied,3456,Meridian Health: RL update
-r-0256,customer_post_training,quantfin,applied,6336,Quantfin Research: CL update
-r-0259,customer_post_training,lexora,applied,7680,Lexora Legal AI: SFT update
-r-0261,customer_post_training,beacon,applied,7680,Beacon Support: CL update
-r-0262,research_training,,research-rl,8064,Research: rl-ablation-lr-15
-r-0263,customer_post_training,beacon,applied,4224,Beacon Support: CL update
-r-0264,research_training,,research-rl,5760,Research: rl-ablation-reward-22
-r-0265,customer_post_training,lexora,applied,8448,Lexora Legal AI: CL update
-r-0267,customer_post_training,meridian,applied,6144,Meridian Health: RL update
-r-0269,customer_post_training,lexora,applied,1920,Lexora Legal AI: CL update
-r-0270,research_training,,research-rl,6912,Research: gs1-sweep-88
-r-0271,customer_post_training,lexora,applied,8448,Lexora Legal AI: SFT update
-r-0272,customer_post_training,meridian,applied,2688,Meridian Health: CL update
-r-0273,customer_post_training,quantfin,applied,6912,Quantfin Research: RL update
-r-0274,research_training,,research-rl,7680,Research: gs1-sweep-10
-r-0275,research_training,,research-rl,10752,Research: gs1-sweep-65
-r-0277,customer_post_training,lexora,applied,6912,Lexora Legal AI: RL update
-r-0278,research_training,,research-rl,6912,Research: rl-ablation-buffer-18
-r-0279,customer_post_training,lexora,applied,2688,Lexora Legal AI: SFT update
-r-0280,research_training,,research-rl,9216,Research: gs1-sweep-23
-r-0281,customer_post_training,lexora,applied,5760,Lexora Legal AI: CL update
-r-0282,customer_post_training,quantfin,applied,6912,Quantfin Research: RL update
-r-0283,customer_post_training,beacon,applied,5760,Beacon Support: RL update
-r-0284,research_training,,research-rl,6912,Research: rl-ablation-kl-11
-r-0285,customer_post_training,beacon,applied,4224,Beacon Support: SFT update
-r-0286,customer_post_training,lexora,applied,2304,Lexora Legal AI: CL update
-r-0287,research_training,,research-rl,12288,Research: rl-ablation-kl-26
-r-0288,research_training,,research-rl,4608,Research: gs1-sweep-68
-r-0290,customer_post_training,meridian,applied,2880,Meridian Health: RL update
-r-0291,research_training,,research-rl,8064,Research: rl-ablation-reward-24
-r-0295,research_training,,research-rl,5760,Research: gs1-sweep-42
-r-0296,customer_post_training,meridian,applied,5376,Meridian Health: CL update
-r-0297,research_training,,research-rl,5376,Research: gs1-sweep-55
-r-0298,customer_post_training,ferrous,applied,6144,Ferrous Robotics: CL update
-r-0299,research_training,,research-rl,5760,Research: rl-ablation-lr-10
-r-0300,research_training,,research-rl,9216,Research: gs1-sweep-22
-r-0301,customer_post_training,lexora,applied,3456,Lexora Legal AI: SFT update
-r-0302,customer_post_training,lexora,applied,4608,Lexora Legal AI: CL update
-r-0303,customer_post_training,beacon,applied,2304,Beacon Support: RL update
-r-0305,research_training,,research-rl,6912,Research: rl-ablation-kl-25
-r-0306,customer_post_training,ferrous,applied,10752,Ferrous Robotics: RL update
-r-0308,customer_post_training,lexora,applied,5184,Lexora Legal AI: CL update
-r-0309,research_training,,research-rl,7680,Research: gs1-sweep-44
-r-0311,customer_post_training,beacon,applied,3456,Beacon Support: CL update
-r-0312,research_training,,research-rl,4608,Research: gs1-sweep-33
+r-0193,research_training,,research-rl,4608,Research: rl-ablation-reward-1
+r-0195,customer_post_training,meridian,applied,7680,Meridian Health: RL update
+r-0196,customer_post_training,quantfin,applied,3072,Quantfin Research: CL update
+r-0197,customer_post_training,meridian,applied,8448,Meridian Health: CL update
+r-0198,research_training,,research-rl,8064,Research: rl-ablation-reward-26
+r-0199,research_training,,research-rl,6144,Research: rl-ablation-reward-12
+r-0202,customer_post_training,lexora,applied,3072,Lexora Legal AI: SFT update
+r-0203,research_training,,research-rl,3840,Research: rl-ablation-reward-22
+r-0204,research_training,,research-rl,6144,Research: rl-ablation-lr-16
+r-0205,customer_post_training,lexora,applied,4608,Lexora Legal AI: CL update
+r-0206,research_training,,research-rl,8064,Research: rl-ablation-kl-19
+r-0208,research_training,,research-rl,12288,Research: rl-ablation-reward-10
+r-0209,customer_post_training,beacon,applied,1920,Beacon Support: CL update
+r-0210,research_training,,research-rl,9216,Research: rl-ablation-lr-13
+r-0212,customer_post_training,meridian,applied,4224,Meridian Health: RL update
+r-0214,research_training,,research-rl,3840,Research: rl-ablation-kl-7
+r-0216,customer_post_training,beacon,applied,8448,Beacon Support: SFT update
+r-0217,customer_post_training,meridian,applied,4032,Meridian Health: RL update
+r-0218,customer_post_training,beacon,applied,1920,Beacon Support: RL update
+r-0220,customer_post_training,lexora,applied,3456,Lexora Legal AI: CL update
+r-0221,customer_post_training,beacon,applied,3840,Beacon Support: CL update
+r-0222,customer_post_training,beacon,applied,3456,Beacon Support: SFT update
+r-0223,customer_post_training,meridian,applied,5760,Meridian Health: CL update
+r-0224,research_training,,research-rl,7680,Research: rl-ablation-lr-16
+r-0225,research_training,,research-rl,7680,Research: gs1-sweep-16
+r-0226,customer_post_training,quantfin,applied,2304,Quantfin Research: SFT update
+r-0227,research_training,,research-rl,4608,Research: gs1-sweep-66
+r-0228,customer_post_training,beacon,applied,4032,Beacon Support: SFT update
+r-0229,customer_post_training,beacon,applied,3456,Beacon Support: SFT update
+r-0230,customer_post_training,meridian,applied,6336,Meridian Health: RL update
+r-0231,customer_post_training,quantfin,applied,2304,Quantfin Research: RL update
+r-0232,customer_post_training,quantfin,applied,6912,Quantfin Research: SFT update
+r-0236,research_training,,research-rl,9216,Research: rl-ablation-reward-8
+r-0237,research_training,,research-rl,6144,Research: rl-ablation-buffer-1
+r-0239,customer_post_training,meridian,applied,3456,Meridian Health: SFT update
+r-0240,customer_post_training,lexora,applied,5760,Lexora Legal AI: SFT update
+r-0241,customer_post_training,quantfin,applied,2880,Quantfin Research: SFT update
+r-0242,research_training,,research-rl,13824,Research: rl-ablation-reward-29
+r-0243,customer_post_training,meridian,applied,7680,Meridian Health: SFT update
+r-0245,customer_post_training,meridian,applied,4224,Meridian Health: CL update
+r-0247,customer_post_training,lexora,applied,3456,Lexora Legal AI: CL update
+r-0248,customer_post_training,meridian,applied,3456,Meridian Health: CL update
+r-0251,customer_post_training,beacon,applied,8448,Beacon Support: RL update
+r-0255,customer_post_training,lexora,applied,6144,Lexora Legal AI: RL update
+r-0256,research_training,,research-rl,5760,Research: rl-ablation-kl-13
+r-0257,customer_post_training,lexora,applied,1920,Lexora Legal AI: SFT update
+r-0258,research_training,,research-rl,6912,Research: rl-ablation-reward-24
+r-0259,customer_post_training,beacon,applied,4224,Beacon Support: SFT update
+r-0260,customer_post_training,meridian,applied,5184,Meridian Health: SFT update
+r-0261,customer_post_training,lexora,applied,1920,Lexora Legal AI: SFT update
+r-0262,customer_post_training,beacon,applied,4032,Beacon Support: SFT update
+r-0264,customer_post_training,meridian,applied,1920,Meridian Health: RL update
+r-0265,customer_post_training,meridian,applied,4032,Meridian Health: CL update
+r-0266,customer_post_training,beacon,applied,3072,Beacon Support: RL update
+r-0268,research_training,,research-rl,10368,Research: gs1-sweep-46
+r-0269,research_training,,research-rl,6912,Research: gs1-sweep-90
+r-0270,customer_post_training,quantfin,applied,4608,Quantfin Research: CL update
+r-0271,research_training,,research-rl,10752,Research: rl-ablation-buffer-28
+r-0272,research_training,,research-rl,8064,Research: gs1-sweep-34
+r-0274,customer_post_training,beacon,applied,7680,Beacon Support: RL update
+r-0276,customer_post_training,lexora,applied,2688,Lexora Legal AI: SFT update
+r-0277,customer_post_training,beacon,applied,3840,Beacon Support: RL update
+r-0278,research_training,,research-rl,5760,Research: gs1-sweep-66
+r-0279,research_training,,research-rl,7680,Research: gs1-sweep-98
+r-0280,customer_post_training,quantfin,applied,6912,Quantfin Research: SFT update
+r-0281,customer_post_training,beacon,applied,5184,Beacon Support: CL update
+r-0282,research_training,,research-rl,3840,Research: rl-ablation-kl-2
+r-0283,research_training,,research-rl,5376,Research: rl-ablation-reward-3
+r-0284,research_training,,research-rl,9216,Research: gs1-sweep-15
+r-0287,customer_post_training,quantfin,applied,5184,Quantfin Research: RL update
+r-0288,customer_post_training,beacon,applied,6144,Beacon Support: CL update
+r-0289,research_training,,research-rl,3072,Research: gs1-sweep-29
+r-0290,research_training,,research-rl,12288,Research: gs1-sweep-87
+r-0291,customer_post_training,beacon,applied,4608,Beacon Support: CL update
+r-0292,customer_post_training,lexora,applied,3456,Lexora Legal AI: CL update
+r-0293,customer_post_training,meridian,applied,1920,Meridian Health: RL update
+r-0294,customer_post_training,beacon,applied,6336,Beacon Support: CL update
+r-0297,customer_post_training,quantfin,applied,5376,Quantfin Research: CL update
+r-0299,customer_post_training,meridian,applied,3456,Meridian Health: CL update
+r-0300,research_training,,research-rl,4608,Research: rl-ablation-reward-9
+r-0301,customer_post_training,beacon,applied,2304,Beacon Support: SFT update
+r-0302,customer_post_training,quantfin,applied,3072,Quantfin Research: CL update
+r-0304,research_training,,research-rl,6912,Research: rl-ablation-kl-26
+r-0305,customer_post_training,ferrous,applied,8064,Ferrous Robotics: CL update
+r-0306,research_training,,research-rl,13824,Research: gs1-sweep-20
+r-0307,research_training,,research-rl,4608,Research: gs1-sweep-16
+r-0308,research_training,,research-rl,6144,Research: gs1-sweep-36
+r-0309,customer_post_training,beacon,applied,3456,Beacon Support: CL update
+r-0310,research_training,,research-rl,12288,Research: rl-ablation-buffer-10
+r-0311,customer_post_training,meridian,applied,7680,Meridian Health: CL update
 r-0313,customer_post_training,lexora,applied,4032,Lexora Legal AI: CL update
-r-0315,research_training,,research-rl,6912,Research: rl-ablation-lr-25
-r-0316,research_training,,research-rl,6144,Research: rl-ablation-reward-7
-r-0318,customer_post_training,meridian,applied,5760,Meridian Health: RL update
-r-0319,customer_post_training,quantfin,applied,2688,Quantfin Research: CL update
-r-0320,customer_post_training,quantfin,applied,6912,Quantfin Research: CL update
-r-0321,customer_post_training,lexora,applied,3456,Lexora Legal AI: CL update
-r-0322,research_training,,research-rl,10368,Research: gs1-sweep-49
-r-0323,customer_post_training,ferrous,applied,5760,Ferrous Robotics: RL update
-r-0327,customer_post_training,lexora,applied,8448,Lexora Legal AI: RL update
-r-0329,customer_post_training,quantfin,applied,3456,Quantfin Research: RL update
-r-0330,research_training,,research-rl,10752,Research: gs1-sweep-79
-r-0331,research_training,,research-rl,13824,Research: rl-ablation-lr-5
-r-0332,customer_post_training,meridian,applied,1920,Meridian Health: CL update
+r-0314,customer_post_training,lexora,applied,6336,Lexora Legal AI: SFT update
+r-0315,customer_post_training,beacon,applied,2880,Beacon Support: RL update
+r-0316,customer_post_training,lexora,applied,8448,Lexora Legal AI: CL update
+r-0317,customer_post_training,meridian,applied,1920,Meridian Health: RL update
+r-0318,customer_post_training,beacon,applied,3456,Beacon Support: CL update
+r-0319,customer_post_training,quantfin,applied,6912,Quantfin Research: CL update
+r-0320,customer_post_training,meridian,applied,5376,Meridian Health: RL update
+r-0321,customer_post_training,beacon,applied,4032,Beacon Support: SFT update
+r-0322,customer_post_training,quantfin,applied,3072,Quantfin Research: CL update
+r-0323,research_training,,research-rl,4608,Research: gs1-sweep-50
+r-0324,customer_post_training,meridian,applied,1920,Meridian Health: RL update
+r-0325,customer_post_training,beacon,applied,5184,Beacon Support: RL update
+r-0326,customer_post_training,quantfin,applied,4032,Quantfin Research: RL update
+r-0327,research_training,,research-rl,7680,Research: rl-ablation-lr-28
+r-0328,customer_post_training,quantfin,applied,3456,Quantfin Research: RL update
+r-0329,research_training,,research-rl,8064,Research: rl-ablation-buffer-9
+r-0330,research_training,,research-rl,3072,Research: rl-ablation-reward-25
+r-0331,customer_post_training,beacon,applied,6144,Beacon Support: CL update
