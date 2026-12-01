@@ -1,0 +1,6 @@
+duckdb>=1.0
+pandas>=2.0
+openpyxl>=3.1
+pyyaml>=6.0
+# optional, only for type: sql sources
+# sqlalchemy>=2.0

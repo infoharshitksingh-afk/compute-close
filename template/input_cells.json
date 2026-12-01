@@ -1,0 +1,38 @@
+{
+ "forecast.growth.low": [
+  "Overrides",
+  "C8"
+ ],
+ "forecast.growth.base": [
+  "Overrides",
+  "C9"
+ ],
+ "forecast.growth.high": [
+  "Overrides",
+  "C10"
+ ],
+ "forecast.revenue_growth": [
+  "Overrides",
+  "C11"
+ ],
+ "forecast.renew_expiring": [
+  "Overrides",
+  "C13"
+ ],
+ "forecast.cash_balance_usd": [
+  "Overrides",
+  "C14"
+ ],
+ "forecast.non_compute_burn_usd": [
+  "Overrides",
+  "C15"
+ ],
+ "forecast.overhead_to_customers_pct": [
+  "Overrides",
+  "C16"
+ ],
+ "checks.run_overrun_pct": [
+  "Overrides",
+  "C17"
+ ]
+}

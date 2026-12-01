@@ -1,0 +1,8 @@
+config.yaml
+outputs/*
+!outputs/.gitkeep
+examples/outputs/
+tests/outputs/
+__pycache__/
+*.pyc
+.env

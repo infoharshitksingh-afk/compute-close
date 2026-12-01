@@ -1,0 +1,107 @@
+# Config for YOUR data. Copy to config.yaml (git-ignored), or run `python computeclose.py setup`,
+# which asks where each source lives and maps your column names for you.
+#
+# Each source is either:
+#   type: file  - a path or glob to CSV / JSON Lines / Parquet / .xlsx (sheet: <name>)
+#   type: sql   - url: a SQLAlchemy URL (use ${ENV_VAR} for secrets) + query: a SELECT
+# 'columns' maps the standard field (left) to YOUR column name (right). Leave optional fields out.
+# The empty CSVs in data/ show the expected columns; drop exports there if that's easiest.
+company_name: Your Company
+data_note: ""                      # shown on every tab, e.g. "Draft, invoices for Stratus still pending"
+
+sources:
+  compute_usage:                   # REQUIRED. Scheduler / provider usage export: one row per job per day
+    type: file
+    path: data/gpu_usage.csv
+    columns: {date: date, provider: provider, gpu_type: gpu_type, gpu_hours: gpu_hours, job_id: job_id,
+              cluster: cluster, namespace: namespace, job_name: job_name, project_tag: project_tag,
+              submitted_by: submitted_by, team: team, run_id: run_id, pricing_type: pricing_type}
+    # Warehouse example:
+    # type: sql
+    # url: ${WAREHOUSE_URL}
+    # query: SELECT usage_date, provider, gpu_sku, gpu_hours, job_id, k8s_namespace, job_name, labels_project, owner, wandb_run_id
+    #        FROM finops.gpu_usage_daily WHERE usage_date >= CURRENT_DATE - INTERVAL '13 months'
+  provider_invoices:               # REQUIRED. One row per invoice line
+    type: file
+    path: data/provider_invoices.csv
+    columns: {month: month, provider: provider, hours_billed: hours_billed, amount_usd: amount_usd,
+              gpu_type: gpu_type, invoice_id: invoice_id, line_type: line_type, rate_per_gpu_hour: rate_per_gpu_hour,
+              credits_usd: credits_usd}
+  vendor_contracts:                # optional: rates, reservations, notice periods
+    type: file
+    path: data/vendor_contracts.csv
+    columns: {provider: provider, gpu_type: gpu_type, start_date: start_date, end_date: end_date,
+              committed_gpus: committed_gpus, rate_per_gpu_hour: rate_per_gpu_hour, contract_id: contract_id,
+              overage_rate: overage_rate, notice_days: notice_days, auto_renew: auto_renew}
+  run_registry:                    # optional: what each run is for (classifies with no model call)
+    type: file
+    path: data/run_registry.csv
+    columns: {run_id: run_id, bucket: bucket, customer: customer, team: team, planned_gpu_hours: planned_gpu_hours,
+              description: description}
+  customers:                       # optional but recommended: lets Jev pick a customer from a list
+    type: file
+    path: data/customers.csv
+    columns: {customer: customer, display_name: display_name, aliases: aliases}
+  customer_revenue:                # optional: enables gross margin
+    type: file
+    path: data/customer_revenue.csv
+    columns: {month: month, customer: customer, revenue_usd: revenue_usd}
+  budget:                          # optional: budget variance and forecast comparison
+    type: file
+    path: data/compute_budget.csv
+    columns: {month: month, bucket: bucket, budget_usd: budget_usd}
+  tag_map:                         # optional: finance-owned rules, checked before any model
+    type: file
+    path: reference/tag_map.csv
+    columns: {field: field, pattern: pattern, bucket: bucket, customer: customer, team: team, note: note}
+
+# Price per GPU-hour for usage with no contract (and above a contract that has no overage_rate).
+rate_card:
+  - {provider: example-cloud, gpu_type: h100, rate_per_gpu_hour: 3.49}
+
+classifier:
+  threshold: 0.80
+  llm_min_confidence: 0.60
+  jev:
+    mode: live                     # live | simulated | off
+    url: https://api.typesafe.ai/v1/systemone
+    model: jev-latest
+    api_key_env: JEV_API_KEY       # export JEV_API_KEY=...  (never put the key in this file)
+    price_per_mtok: 0.042
+    concurrency: 8
+  llm:
+    mode: live
+    url: https://api.anthropic.com/v1/messages
+    model: claude-haiku-4-5
+    api_key_env: ANTHROPIC_API_KEY
+    price_in_per_mtok: 1.0
+    price_out_per_mtok: 5.0
+    concurrency: 4
+
+teams:
+  default_by_bucket: {customer_post_training: applied, customer_inference: applied, customer_evals: applied,
+                      research_training: research, research_evals: research, platform_dev: infra}
+
+accounting:
+  idle_treatment: R&D              # R&D or COGS
+
+checks:
+  hours_tolerance_pct: 0.01
+  amount_tolerance_pct: 0.005
+  rate_tolerance: 0.005
+  unallocated_threshold: 0.05
+  idle_threshold: 0.15
+  budget_tolerance_pct: 0.10
+  run_overrun_pct: 0.20
+  renewal_window_days: 60
+
+forecast:
+  growth: {low: 0.00, base: 0.04, high: 0.08}
+  revenue_growth: 0.03
+  renew_expiring: 1
+  cash_balance_usd: 0              # fill in, or type it on the Overrides tab
+  non_compute_burn_usd: 0
+  overhead_to_customers_pct: 1.0
+
+outputs:
+  dir: outputs

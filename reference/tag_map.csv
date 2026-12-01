@@ -1,0 +1,13 @@
+field,pattern,bucket,customer,team,note
+job_name,serve-lexora-*,customer_inference,lexora,applied,Production serving
+job_name,serve-meridian-*,customer_inference,meridian,applied,Production serving
+job_name,serve-quantfin-*,customer_inference,quantfin,applied,Production serving
+job_name,serve-beacon-*,customer_inference,beacon,applied,Production serving
+job_name,eval-lexora-*,customer_evals,lexora,applied,Pre-release grading
+job_name,eval-meridian-*,customer_evals,meridian,applied,Pre-release grading
+job_name,eval-quantfin-*,customer_evals,quantfin,applied,Pre-release grading
+job_name,eval-beacon-*,customer_evals,beacon,applied,Pre-release grading
+job_name,pt-lexora-*,customer_post_training,lexora,applied,Post-training runs not in the registry
+job_name,bench-*,research_evals,,research-evals,Benchmark suite
+job_name,rl-ablation-*,research_training,,research-rl,Continual-learning ablations
+namespace,platform,platform_dev,,infra,CI and staging

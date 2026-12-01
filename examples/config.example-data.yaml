@@ -1,0 +1,94 @@
+# Config for the SYNTHETIC example data. `python computeclose.py example` uses this file.
+company_name: Example Lab (synthetic)
+
+sources:
+  compute_usage:
+    type: file
+    path: examples/data/gpu_usage.csv
+    columns: {date: usage_date, provider: provider, gpu_type: gpu, gpu_hours: gpu_hours, job_id: job_id,
+              cluster: cluster, namespace: namespace, job_name: job_name, project_tag: project,
+              submitted_by: user, run_id: run_id, pricing_type: pricing}
+  provider_invoices:
+    type: file
+    path: examples/data/provider_invoices.csv
+    columns: {month: invoice_month, provider: vendor, hours_billed: quantity, amount_usd: amount,
+              gpu_type: gpu_type, invoice_id: invoice_number, line_type: charge_type, rate_per_gpu_hour: unit_price}
+  vendor_contracts:
+    type: file
+    path: examples/data/vendor_contracts.csv
+    columns: {provider: provider, gpu_type: gpu_type, start_date: start_date, end_date: end_date,
+              committed_gpus: committed_gpus, rate_per_gpu_hour: rate_per_gpu_hour, contract_id: contract_id,
+              overage_rate: overage_rate, notice_days: notice_days, auto_renew: auto_renew}
+  run_registry:
+    type: file
+    path: examples/data/run_registry.csv
+    columns: {run_id: run_id, bucket: bucket, customer: customer, team: team,
+              planned_gpu_hours: planned_gpu_hours, description: description}
+  customers:
+    type: file
+    path: examples/data/customers.csv
+    columns: {customer: customer, display_name: display_name, aliases: aliases}
+  customer_revenue:
+    type: file
+    path: examples/data/customer_revenue.csv
+    columns: {month: month, customer: customer, revenue_usd: revenue_usd}
+  budget:
+    type: file
+    path: examples/data/compute_budget.csv
+    columns: {month: month, bucket: bucket, budget_usd: budget_usd}
+  tag_map:
+    type: file
+    path: reference/tag_map.csv
+    columns: {field: field, pattern: pattern, bucket: bucket, customer: customer, team: team, note: note}
+
+# On-demand price per GPU-hour for any provider / GPU type with no contract (or usage above a
+# contract when the contract has no overage_rate).
+rate_card:
+  - {provider: stratus, gpu_type: h100, rate_per_gpu_hour: 3.49}
+  - {provider: stratus, gpu_type: a100, rate_per_gpu_hour: 1.89}
+
+classifier:
+  threshold: 0.80            # Jev answers at or above this probability are accepted
+  llm_min_confidence: 0.60   # LLM answers below this become 'unallocated'
+  jev:
+    mode: simulated          # live | simulated | off. The example data has no API keys, so: simulated
+    url: https://api.typesafe.ai/v1/systemone
+    model: jev-latest
+    api_key_env: JEV_API_KEY
+    price_per_mtok: 0.042
+  llm:
+    mode: simulated          # live | simulated | off
+    url: https://api.anthropic.com/v1/messages
+    model: claude-haiku-4-5
+    api_key_env: ANTHROPIC_API_KEY
+    price_in_per_mtok: 1.0
+    price_out_per_mtok: 5.0
+
+teams:
+  default_by_bucket: {customer_post_training: applied, customer_inference: applied, customer_evals: applied,
+                      research_training: research-rl, research_evals: research-evals, platform_dev: infra}
+
+accounting:
+  idle_treatment: R&D        # where idle reserved capacity is booked: R&D or COGS
+
+checks:
+  hours_tolerance_pct: 0.01      # invoiced vs metered GPU-hours
+  amount_tolerance_pct: 0.005    # invoiced vs expected $
+  rate_tolerance: 0.005          # $ per GPU-hour
+  unallocated_threshold: 0.05    # share of spend the classifier couldn't place
+  idle_threshold: 0.15           # share of reserved hours unused
+  budget_tolerance_pct: 0.10
+  run_overrun_pct: 0.20
+  renewal_window_days: 60
+
+# Judgment inputs seeded into the Overrides tab (change them there or here).
+forecast:
+  growth: {low: 0.00, base: 0.04, high: 0.08}   # monthly growth in GPU-hours demand
+  revenue_growth: 0.03
+  cash_balance_usd: 40000000                     # synthetic
+  non_compute_burn_usd: 2600000                  # synthetic: payroll, office, everything except compute
+  renew_expiring: 1                              # 1 = assume contracts ending in the forecast renew; 0 = they lapse
+  overhead_to_customers_pct: 1.0                 # Customers tab: share of idle + platform cost loaded onto customers
+
+outputs:
+  dir: examples/outputs
